@@ -1,0 +1,774 @@
+import cv2
+import numpy as np
+from tile_color import TileColor
+from scipy.signal import find_peaks
+
+
+# FUNKCJA do sprawdzania, czy trzy punkty są współliniowe
+# WEJŚCIA:
+#   -> współrzędne 3 punktów
+# WYJŚCIA:
+#   -> wyznacznik macierzy współliniowości (im bliższy 0, tym punkty bardziej dopasowują
+#      się do linii prostej)
+def are_collinear(p1, p2, p3):
+    mat = np.array([[p1[0], p1[1], 1],
+                    [p2[0], p2[1], 1],
+                    [p3[0], p3[1], 1]])
+    return np.linalg.det(mat)
+
+
+# FUNKCJA upraszczająca wielokąt do kształtu czworokąta
+#   Sprawdza trójkami kolejne wierzchołki i eliminuje, te które są najbliższe współliniowym
+#   Zadaniem funkcji jest upraszczanie konturów kafelków kostki do prostokąta/kwadratu
+# WEJŚCIA:
+#   -> wierzchołki wielokąta reprezentującego kontur znaleziony funkcją cv2.findContours
+#   i uproszczonego funkcją cv2.approxPolyDP
+# WYJŚCIA:
+#   -> wierzchołki czworokąta będącego przybliżeniem konturu (w liczbie 4)
+def extract_square(all_nodes):
+    square = np.array(all_nodes[:].ravel())
+    square = np.resize(square, (len(square) // 2, 2))
+    while len(square) > 4:
+        min_det = 1e6
+        i_rem_p = None
+        for i in range(len(square)):
+            p_1 = square[i % len(square)]
+            p_2 = square[(i + 1) % len(square)]
+            p_3 = square[(i + 2) % len(square)]
+            det = abs(are_collinear(p_1, p_2, p_3))
+            if min_det > det:
+                min_det = det
+                i_rem_p = (i + 1) % len(square)
+        square = np.delete(square, i_rem_p, 0)
+    return square
+
+
+# FUNKCJA do oceny, czy czworokąt reprezentujący kontur ma kształt zbliżony do kwadratu
+#   Sprawdza, czy długości boków czworokąta są zbliżone, czy długości przekątnych
+#   są zbliżone i odpowiednie dla kwadratu oraz czy jeden z kątów wewnętrznych jest
+#   w przybliżeniu kątem prostym -> Jeśli tak, zwraca True
+# WEJŚCIA:
+#   -> wierzchołki czworokąta
+#   -> dokładność oceny (współczynnik określający dopuszczalną rozbieżność metryk wspomnianych powyżej
+#   -> zmienna pomocnicza, do wypisania przebiegu funkcji
+# WYJŚCIA:
+#   -> wynik oceny: True, jeśli czworokąt jest w przybliżeniu kwadratem
+def check_square(vertices, eps=0.1, print_log=False):
+    first_edge_l = None
+    is_square = True
+    edge_mean = 0
+    edges_list = []
+    if print_log:
+        print("Długości krawędzi kostki:")
+    for i in range(len(vertices)):
+        p1 = vertices[i % 4]
+        p2 = vertices[(i+1) % 4]
+        if first_edge_l is None:
+            first_edge_l = np.sqrt((p2[0] - p1[0])**2 + (p2[1] - p1[1])**2)
+            edge_mean += first_edge_l
+            edges_list.append(first_edge_l)
+            if print_log:
+                print(first_edge_l)
+        else:
+            edge_l = np.sqrt((p2[0] - p1[0]) ** 2 + (p2[1] - p1[1]) ** 2)
+            edges_list.append(edge_l)
+            edge_mean += edge_l
+            if print_log:
+                print(edge_l)
+            if abs(edge_l - first_edge_l) >= eps*first_edge_l:
+                is_square = False
+                return is_square
+    edge_mean /= 4
+    if print_log:
+        print(f"Średnia długość krawędzi kostki: {round(edge_mean, 2)}")
+    d1 = np.sqrt((vertices[2][0] - vertices[0][0])**2 + (vertices[2][1] - vertices[0][1])**2)
+    d2 = np.sqrt((vertices[3][0] - vertices[1][0])**2 + (vertices[3][1] - vertices[1][1])**2)
+    d = (d1 + d2)/2
+    if print_log:
+        print(f"Długość przekątnej ścianki: {round(d, 2)}")
+    if abs(d - np.sqrt(2 * (edge_mean**2))) >= eps * first_edge_l:
+        is_square = False
+    if max(edges_list) > 2.5 * min(edges_list):
+        is_square = False
+    return is_square
+
+
+# def find_tiles(vertices):
+#     vertices = list(vertices)
+#     vertices = sorted(vertices, key=lambda l: sum(l))
+#     if vertices[2][0] > vertices[1][0]:
+#         vertices[1], vertices[2] = vertices[2], vertices[1]
+#
+#     tiles = np.zeros((9, 2), dtype=int)
+#     mid1 = half_point(vertices[0], vertices[2])
+#     mid2 = half_point(vertices[1], vertices[3])
+#     mid = [int((mid1[0] + mid2[0])/2), int((mid1[1] + mid2[1])/2)]
+#     tiles[4] = mid
+#
+#     tiles_d = []
+#     for i in range(len(vertices)):
+#         tiles_d.append(two_third_point(mid, vertices[i]))
+#     tiles[0] = tiles_d[0]
+#     tiles[2] = tiles_d[1]
+#     tiles[6] = tiles_d[2]
+#     tiles[8] = tiles_d[3]
+#
+#     edges_s = []
+#     ij = [(0, 1), (0, 2), (1, 3), (2, 3)]
+#     for i, j in ij:
+#         edges_s.append(half_point(vertices[i], vertices[j]))
+#
+#     tiles_s = []
+#     for i in range(len(vertices)):
+#         tiles_s.append(two_third_point(mid, edges_s[i]))
+#     tiles[1] = tiles_s[0]
+#     tiles[3] = tiles_s[1]
+#     tiles[5] = tiles_s[2]
+#     tiles[7] = tiles_s[3]
+#     return tiles
+
+
+# FUNKCJA do obliczania średniej wartości składowej H barw listy pikseli w przestrzeni HSV
+#   Średnia arytmetyczna nie sprawdza się, gdyż składowa H jest opisana kątem na kole barw
+# WEJŚCIA:
+#   -> Lista wartości składowych H różnych pikseli
+# WYJŚCIA:
+#   -> Uśredniona wartość składowej H dla listy wejściowej pikseli
+def h_mean(h_list):
+    h_arr = np.array(h_list)
+    alfa = h_arr * np.pi/90
+    xi = np.cos(alfa)
+    yi = np.sin(alfa)
+    xi_m = np.mean(xi)
+    yi_m = np.mean(yi)
+    alfa_prim = np.atan2(yi_m, xi_m)
+    h_m = int(((alfa_prim * 90)/np.pi)) % 180
+    return h_m
+
+
+# FUNKCJA do obliczania średniej wartości wszystkich składowych barw listy pikseli w przestrzeni HSV
+#   Rezultat funkcji służy do klasyfikacji barwy kafelka kostki
+#   Dla przyspieszenia obliczeń nie oblicza się średniej wszystkich pikseli należących do kafelka
+#   kostki. Wybieranych jest kilka pikseli reprezentatywnych oraz kontekst k_size x k_size
+#   wokół każdego z nich. Wynikiem funkcji jest średnia barwa wszystkich pikseli wchodzących
+#   w skład wszystkich tych kontekstów
+# WEJŚCIA:
+#   -> Obrazek wejściowy (w przestrzeni HSV)
+#   -> Lista współrzędnych pikseli do wyznaczenia średniej
+#   -> Rozmiar kontekstu wokół każdego z pikseli wejściowych
+# WYJŚCIA:
+#   -> Uśredniona wartość wszystkich składowych HSV dla listy wejściowej pikseli
+def colors_mean(img, tiles_points, k_size):
+    colors = []
+    for tile in tiles_points:
+        s = 0
+        hs_list = []
+        for x, y in tile:
+            sq = img[(y - k_size//2):(y + 1 + k_size//2), (x - k_size//2):(x + 1 + k_size//2), :]
+            h = sq[:, :, 0]
+            s += np.round(np.sum(sq, axis=(0, 1))/(k_size**2)).astype(int)
+            hs_list.append(h_mean(h))
+            # for i in range(k_size):
+            #     for j in range(k_size):
+            #         x_img = x - k_size//2 + i
+            #         y_img = y - k_size//2 + j
+            #         # img[y_img, x_img] = [0, 0, 0]
+        s = s//len(tile)
+        print("s_xd:", s)
+        hs = h_mean(hs_list)
+        s[0] = hs
+        colors.append(s)
+    return colors
+
+
+# FUNKCJA do obliczania współrzędnej punktu pośrodku dwóch punktów
+# WEJŚCIA:
+#   -> Współrzędne punktów brzegowych
+# WYJŚCIA:
+#   -> Współrzędna punktu leżącego na środku punktów wejściowych
+def half_point(p1, p2):
+    half_x = int((p1[0] + p2[0])/2)
+    half_y = int((p1[1] + p2[1])/2)
+    return [half_x, half_y]
+
+
+# FUNKCJA do obliczania współrzędnej punktu dzielącego odległość między punktami brzegowymi
+# w stosunku 2:1
+# WEJŚCIA:
+#   -> Współrzędne punktów brzegowych
+# WYJŚCIA:
+#   -> Współrzędna punktu dzielącego odległość między punktami brzegowymi w stosunku 2:1
+def two_third_point(p1, p2):
+    two_third_x = int((p1[0] + 2*p2[0])/3)
+    two_third_y = int((p1[1] + 2*p2[1])/3)
+    return [two_third_x, two_third_y]
+
+
+# FUNKCJA do "obrócenia ścianki kostki"
+#   Ścianka kostki jest reprezentowana przez listę barw odpowiadających kafelkom znajdującym
+#   się na niej (indeksowanych od lewej do prawej i od góry do dołu). Obrócenie ścianki zmienia
+#   zatem kolejność barw w tej reprezentacji
+# WEJŚCIA:
+#   -> Lista barw odpowiadających kafelkom na ściance kostki
+#   -> Współczynnik kąta obrotu (mnożony przez 90 stopni) w kierunku przeciwnym do wskazówek zegara
+# WYJŚCIA:
+#   -> Lista barw obróconej ścianki kostki
+def rotate_wall(tile_colors, deg):
+    new_tile_colors = [None for _ in range(len(tile_colors))]
+    if deg == 0:
+        new_tile_colors = tile_colors[:]
+    elif deg == 1:
+        new_tile_colors[0] = tile_colors[2]
+        new_tile_colors[1] = tile_colors[5]
+        new_tile_colors[2] = tile_colors[8]
+        new_tile_colors[3] = tile_colors[1]
+        new_tile_colors[4] = tile_colors[4]
+        new_tile_colors[5] = tile_colors[7]
+        new_tile_colors[6] = tile_colors[0]
+        new_tile_colors[7] = tile_colors[3]
+        new_tile_colors[8] = tile_colors[6]
+    elif deg == 2:
+        new_tile_colors = tile_colors[::-1]
+    elif deg == 3:
+        new_tile_colors[0] = tile_colors[6]
+        new_tile_colors[1] = tile_colors[3]
+        new_tile_colors[2] = tile_colors[0]
+        new_tile_colors[3] = tile_colors[7]
+        new_tile_colors[4] = tile_colors[4]
+        new_tile_colors[5] = tile_colors[1]
+        new_tile_colors[6] = tile_colors[8]
+        new_tile_colors[7] = tile_colors[5]
+        new_tile_colors[8] = tile_colors[2]
+    else:
+        print("Niepoprawny kąt obrotu")
+        return
+    return new_tile_colors
+
+
+# FUNKCJA służąca do grupowania konturów pod względem ich obwodu
+#   Zadaniem funkcji jest pogrupowanie konturów znalezionych funkcją cv2.findContours, tak aby
+#   następnie odfiltrować te zbyt małe, aby odpowiadały kafelkom kostki (szum) oraz wyeliminować
+#   te zbyt duże - mechenizm podobny do klasteryzacji
+# WEJŚCIA:
+#   -> Lista wszystkich konturów wejściowych
+#   -> Parametr określający minimalną odległość między punktami, aby utworzyć nową grupę/klaster
+#      Wszystkie punkty leżące w odległości mniejszej od siebie niż min_diff są włączane do
+#      tej samej grupy/klastra
+# WYJŚCIA:
+#   -> Lista stworzonych grup/klastrów konturów (w postaci pary: indeks konturu, obwód konturu)
+def group_contour_perimeters(contours, min_diff):
+    def sort_func(lst):
+        return lst[1]
+
+    contours_sorted = sorted(contours, key=sort_func)
+    groups = [[contours_sorted[0]]]
+
+    for idx, val in contours_sorted[1:]:
+        last_val = groups[-1][-1][1]
+        if val - last_val <= min_diff:
+            groups[-1].append((idx, val))
+        else:
+            groups.append([(idx, val)])
+    return groups
+
+
+# FUNKCJA służąca do wyznaczenia punktów reprezentatywnych kafelka kostki
+def char_square_points(nodes):
+    s1 = [((nodes[0][0] + nodes[2][0]) / 2), ((nodes[0][1] + nodes[2][1]) / 2)]
+    s2 = [((nodes[1][0] + nodes[3][0]) / 2), ((nodes[1][1] + nodes[3][1]) / 2)]
+    p0 = [int((s1[0] + s2[0]) / 2), int((s1[1] + s2[1]) / 2)]
+    p1 = [int((nodes[0][0] + p0[0]) / 2), int((nodes[0][1] + p0[1])/2)]
+    p2 = [int((nodes[1][0] + p0[0]) / 2), int((nodes[1][1] + p0[1])/2)]
+    p3 = [int((nodes[2][0] + p0[0]) / 2), int((nodes[2][1] + p0[1])/2)]
+    p4 = [int((nodes[3][0] + p0[0]) / 2), int((nodes[3][1] + p0[1])/2)]
+    return [p0, p1, p2, p3, p4]
+
+
+def char_square_points_from_center(center, edge_len):
+    edge_len *= 0.2
+    center = np.array(center).astype(int)
+    p1 = (center + np.array([edge_len, edge_len])).astype(int)
+    p2 = (center + np.array([edge_len, -edge_len])).astype(int)
+    p3 = (center - np.array([edge_len, edge_len])).astype(int)
+    p4 = (center - np.array([edge_len, -edge_len])).astype(int)
+    return [center, p1, p2, p3, p4]
+
+
+def get_line_pixels(img, pt1, pt2):
+    x0, y0 = pt1
+    x1, y1 = pt2
+    num_pixels = max(abs(x1 - x0), abs(y1 - y0)) + 1
+    x_coords = np.linspace(x0, x1, num_pixels).astype(int)
+    y_coords = np.linspace(y0, y1, num_pixels).astype(int)
+    line_pixels = img[y_coords, x_coords]
+    return line_pixels, x_coords, y_coords
+
+
+def sort_by_x(points):
+    return np.argsort(points[:, 0], kind='stable')
+
+
+def sort_by_y(points):
+    return np.argsort(points[:, 1], kind='stable')
+
+
+def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25):
+    if len(mid_points) <= 4:
+        print("Za mało punktów")
+        return None, None
+    mid_array = np.array(mid_points)
+    mid_points_idx = sort_by_y(mid_array)
+    mid_array = np.array(mid_array[mid_points_idx])
+    mid_points_idx = sort_by_x(mid_array)
+
+    mid_points = mid_array[mid_points_idx]
+
+    # all_mid_points = [[] for _ in range(9)]
+    # [min_x, min_y] = np.min(mid_points, axis=0)
+    # [max_x, max_y] = np.max(mid_points, axis=0)
+    # # print(min_x, min_y)
+    # # print(max_x, max_y)
+    dist_arr = []
+    it = 0
+    for mid in mid_points:
+        dist_arr.append([])
+        for mid2 in mid_points:
+            dist = np.sqrt((mid[0] - mid2[0])**2 + (mid[1] - mid2[1])**2)
+            dist_arr[it].append(dist)
+        it += 1
+    dist_arr = np.array(dist_arr).astype(int)
+    print(dist_arr)
+    dist_arr_inf = np.where(dist_arr == 0, np.inf, dist_arr)
+
+    min_dist_num = [2, 3, 6, 8, 12]
+    min_num = min_dist_num[len(mid_points) - 5]
+    dist_sorted = np.sort(dist_arr_inf, axis=None)
+    dist_sorted = dist_sorted[::2]
+    print("ds: ", dist_sorted)
+    min_dist = np.mean(dist_sorted[:min_num])
+    print(min_dist)
+    borders = [0, 1.25, 1.75, 2.19, 2.55, img.shape[0], np.inf]
+    # klasa 0 - obok siebie
+    # klasa 1 - krótsza przekątna
+    # klasa 2 - sąsiednie wierzchołki lub przeciwległe krawędzie
+    # klasa 3 - po literze L
+    # klasa 4 - dłuższa przekątna
+
+    dist_arr_classified = dist_arr.copy()
+    for i in range(len(borders)-1):
+        dist_arr_classified = np.where((borders[i]*min_dist < dist_arr_inf), i, dist_arr_classified)
+    print(dist_arr_classified)
+
+    find_radius = min_dist / find_area_k
+    min_ij = 0
+
+    while len(mid_points) < 9:
+        new_points = []
+        for i in range(len(mid_points)):
+            for j in range(len(mid_points)):
+                if dist_arr_classified[i, j] in [1, 4] and ((i >= min_ij) or (j >= min_ij)):
+                    s = (mid_points[i] + mid_points[j])/2
+                    [x, y] = (mid_points[i] - s)
+                    p1 = (s + [-y, x])
+                    p1 = p1.astype(int)
+                    p2 = (s + [y, -x])
+                    p2 = p2.astype(int)
+                    # print(p1, p2)
+                    # for m in range(5):
+                    #     for n in range(5):
+                    #         img[mid_points[i,1]+n, mid_points[i,0]+m] = [127, 127, 127]
+                    #         img[mid_points[j,1]+n, mid_points[j,0]+m] = [127, 127, 127]
+                    #         img[p1[1]+n, p1[0]+m] = [0, 0, 0]
+                    #         img[p2[1]+n, p2[0]+m] = [0, 0, 0]
+                    #         img[int(s[1])+n, int(s[0])+m] = [255, 255, 255]
+                    new_p1 = True
+                    new_p2 = True
+                    for mid in mid_points:
+                        if np.sqrt((mid[0] - p1[0])**2 + (mid[1] - p1[1])**2) < find_radius:
+                            new_p1 = False
+                        if np.sqrt((mid[0] - p2[0]) ** 2 + (mid[1] - p2[1]) ** 2) < find_radius:
+                            new_p2 = False
+                    if new_p1:
+                        new_points.append(p1)
+                    if new_p2:
+                        new_points.append(p2)
+
+        if len(new_points) == 0:
+            if len(mid_points) == 6:
+                if 1 not in dist_arr_classified:
+                    next_to_tiles = np.argwhere(dist_arr_classified == 0)
+                    first_group = next_to_tiles[np.argwhere(next_to_tiles == 0)[:, 0]]
+                    if len(first_group) == 2:
+                        first_group = np.unique(first_group)
+                        first_group = np.unique(next_to_tiles[np.argwhere(next_to_tiles == max(first_group))[:, 0]])
+                    elif len(first_group) == 4:
+                        first_group = np.unique(first_group)
+                    pairs = np.argwhere(dist_arr_classified == 2)
+                    second_group = []
+                    for el in first_group:
+                        pairs_i = np.argwhere(pairs == el)
+                        pairs_i = pairs_i[pairs_i[:, 1] == 0]
+                        pairs_i = np.setdiff1d(pairs[pairs_i[:, 0]][:, 1], first_group)
+                        second_group.append(pairs_i[0])
+                    second_group = np.array(second_group).astype(int)
+                    s_list = []
+                    for m in range(3):
+                        el1 = mid_points[first_group[m]]
+                        el2 = mid_points[second_group[m]]
+                        s_list.append(half_point(el1, el2))
+                    mid_points = np.vstack((mid_points, s_list))
+                    print("")
+                    return mid_points, min_dist
+                elif 4 not in dist_arr_classified:
+                    opposite_tiles = np.argwhere(dist_arr_classified == 2)
+                    opposite_tiles = np.unique(np.sort(opposite_tiles, axis=1), axis=0)
+                    print("fg: ", opposite_tiles)
+                    neighbors = np.unique(np.argwhere(dist_arr_classified[opposite_tiles[0, 0], :] == 0))
+                    first = None
+                    print("op: ", opposite_tiles)
+                    for n in neighbors:
+                        if n in opposite_tiles[1]:
+                            first = n
+                    next_to_tiles = [[opposite_tiles[0, 0], first], [opposite_tiles[0, 1],
+                                                                     np.setdiff1d(opposite_tiles[1], first)[0]]]
+                    next_to_tiles = np.array(next_to_tiles).astype(int)
+                    print("nt: ", next_to_tiles)
+                    mp = mid_points[next_to_tiles]
+                    diff = []
+                    for layer in mp:
+                        diff.append(layer[1] - layer[0])
+
+                    mp = np.reshape(mp, (4, 2))
+                    new1_p1 = mp[0] - diff[0]
+                    new1_p3 = mp[2] - diff[1]
+                    new1_p2 = half_point(new1_p1, new1_p3)
+                    new2_p1 = mp[1] + diff[0]
+                    new2_p3 = mp[3] + diff[1]
+                    new2_p2 = half_point(new2_p1, new2_p3)
+                    new_p1 = np.array([new1_p1, new1_p2, new1_p3])
+                    new_p2 = np.array([new2_p1, new2_p2, new2_p3])
+
+                    pix_line1, xcoords1, ycoords1 = get_line_pixels(im_HSV, new1_p1, new1_p3)
+                    # print("x: ", xcoords1)
+                    # print("y: ", ycoords1)
+                    v_chan_pix_line1 = pix_line1[:, 2]
+                    # xy_coords = np.vstack((xcoords1, ycoords1)).T
+                    valleys, _ = find_peaks(-v_chan_pix_line1, prominence=15, distance=10)
+
+                    # print("v: ", v_chan_pix_line1.shape)
+                    # for x, y in xy_coords:
+                    #     img_3[y, x] = [127, 127, 127]
+
+                    # print("val: ", valleys)
+                    # print("v1: ", v_chan_pix_line1[valleys[0]])
+                    # print("v2: ", v_chan_pix_line1[valleys[1]])
+                    # p1x, p1y = xy_coords[valleys[1]]
+                    # img_3[p1y, p1x] = [255, 255, 255]
+                    # img_3[p1y+1, p1x+1] = [255, 255, 255]
+                    # img_3[p1y+2, p1x+2] = [255, 255, 255]
+                    # img_3[p1y+3, p1x+3] = [255, 255, 255]
+                    # img_3[p1y+4, p1x+4] = [255, 255, 255]
+                    # img_3[p1y, p1x] = [127, 127, 127]
+                    # print()
+
+                    pix_line2, xcoords2, ycoords2 = get_line_pixels(im_HSV, new2_p1, new2_p3)
+                    # print("x: ", xcoords2)
+                    # print("y: ", ycoords2)
+                    v_chan_pix_line2 = pix_line2[:, 2]
+                    # xy_coords2 = np.vstack((xcoords2, ycoords2)).T
+                    valleys2, _ = find_peaks(-v_chan_pix_line2, prominence=15, distance=10)
+
+                    def correct_local_mins_location(valley, line_len):
+                        whole_tile = abs(valley[1] - valley[0])
+                        return (whole_tile > min(valley) and whole_tile > (line_len - max(valley))
+                                and 0.5 < (line_len - max(valley))/min(valley) < 2)
+
+                    if valleys.shape != (2,) and valleys2.shape == (2,):
+                        if correct_local_mins_location(valleys2, len(v_chan_pix_line2)):
+                            mid_points = np.vstack((mid_points, new_p2))
+                    elif valleys2.shape != (2,) and valleys.shape == (2,):
+                        if correct_local_mins_location(valleys, len(v_chan_pix_line1)):
+                            mid_points = np.vstack((mid_points, new_p1))
+                    elif valleys2.shape != (2,) and valleys.shape != (2,):
+                        print("Błąd - Ekstrapolacja środków kafelków nieudana (obie opcje wykluczone)")
+                    else:
+                        print("Błąd - Ekstrapolacja środków kafelków nieudana (żadna opcja niewykluczona)")
+
+                    return mid_points, min_dist
+
+                    # print("v: ", v_chan_pix_line2.shape)
+                    # for x, y in xy_coords2:
+                    #     img_3[y, x] = [127, 127, 127]
+
+                    # print("val: ", valleys2)
+                    # print("v1: ", v_chan_pix_line2[valleys2[0]])
+                    # p1x, p1y = xy_coords2[valleys2[0]]
+                    # img_3[p1y, p1x] = [255, 255, 255]
+                    # img_3[p1y+1, p1x+1] = [255, 255, 255]
+                    # img_3[p1y+2, p1x+2] = [255, 255, 255]
+                    # img_3[p1y+3, p1x+3] = [255, 255, 255]
+                    # img_3[p1y+4, p1x+4] = [255, 255, 255]
+                    # img_3[p1y, p1x] = [127, 127, 127]
+
+                    # elif len(first_group) == 4:
+                    #     first_group = np.unique(first_group)
+                    # pairs = np.argwhere(dist_arr_classified == 2)
+                    # second_group = []
+                    # for el in first_group:
+                    #     pairs_i = np.argwhere(pairs == el)
+                    #     pairs_i = pairs_i[pairs_i[:, 1] == 0]
+                    #     pairs_i = np.setdiff1d(pairs[pairs_i[:, 0]][:, 1], first_group)
+                    #     second_group.append(pairs_i[0])
+                    # second_group = np.array(second_group).astype(int)
+                    # s_list = []
+                    # for m in range(3):
+                    #     el1 = mid_points[first_group[m]]
+                    #     el2 = mid_points[second_group[m]]
+                    #     s_list.append(half_point(el1, el2))
+                    # mid_points = np.vstack((mid_points, s_list))
+                    # print("")
+                    # return []
+
+        new_points = np.unique(np.array(new_points), axis=0)
+        new_points_reduced = np.unique(np.array(new_points), axis=0).tolist()
+        new_points_reduced_copy = new_points_reduced.copy()
+        print("nr: ", len(new_points_reduced), new_points_reduced)
+
+        for i in range(len(new_points)):
+            for j in range(len(new_points)):
+                if j > i:
+                    el1 = new_points_reduced_copy[i]
+                    el2 = new_points_reduced_copy[j]
+                    if np.sqrt((el1[0] - el2[0])**2 + (el1[1] - el2[1])**2) < find_radius and el2 in new_points_reduced:
+                        new_points_reduced.remove(el2)
+
+        print(new_points_reduced)
+        added_rows = []
+        new_points_reduced = np.array(new_points_reduced)
+        min_ij = len(mid_points)
+        mid_points = np.vstack((mid_points, new_points_reduced))
+        for i in range(len(new_points_reduced)):
+            new_mid = new_points_reduced[i]
+            added_rows.append([])
+            for old_mid in mid_points:
+                dist = np.sqrt((new_mid[0] - old_mid[0])**2 + (new_mid[1] - old_mid[1])**2)
+                added_rows[i].append(int(dist))
+
+        added_rows = np.array(added_rows)
+        added_rows_classified = added_rows.copy()
+        added_rows_inf = np.where(added_rows_classified == 0, np.inf, added_rows_classified)
+
+        for i in range(len(borders) - 1):
+            added_rows_classified = np.where((borders[i] * min_dist < added_rows_inf), i, added_rows_classified)
+        print(added_rows_classified)
+        dist_arr = np.vstack((dist_arr, added_rows[:, :(len(mid_points) - len(new_points_reduced))]))
+        dist_arr = np.hstack((dist_arr, added_rows.T))
+        print(dist_arr)
+        dist_arr_classified = np.vstack((dist_arr_classified,
+                                         added_rows_classified[:, :(len(mid_points)-len(new_points_reduced))]))
+        dist_arr_classified = np.hstack((dist_arr_classified, added_rows_classified.T))
+        print(dist_arr_classified)
+
+    return mid_points, min_dist
+
+
+def detect_wall(file_path, wall_deg=0, print_logs=False):
+    im = cv2.imread(file_path)
+    im_size = 360
+
+    im = cv2.resize(im, [im_size, int(im_size * (im.shape[0]/im.shape[1]))])
+    gray_img = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
+    gray_img = cv2.GaussianBlur(gray_img, (7, 7), 0)
+
+    edges = cv2.Canny(gray_img, 0, 80)
+
+    k = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+    closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, k)
+
+    squares, _ = cv2.findContours(closed, cv2.RETR_TREE, cv2.CHAIN_APPROX_NONE)
+
+    max_perimeter = 0
+    perimeter_list = []
+    for i in range(len(squares)):
+        perimeter = cv2.arcLength(squares[i], False)
+        perimeter_list.append((i, perimeter))
+        # squares_approx = cv2.approxPolyDP(squares[i], 0.05 * perimeter, False)
+        if perimeter > max_perimeter:
+            max_perimeter = perimeter
+
+    grouped_squares = group_contour_perimeters(perimeter_list, 15)
+    if print_logs:
+        print("Lista konturów z podziałem na grupy pod względem wielkości obwodu: ")
+        it = 0
+        for group in grouped_squares:
+            print(f"Grupa {it} - {len(group)} elementów; {group}")
+            it += 1
+
+    final_group = []
+    square_approxs_all = []
+    group_all = []
+    for group in grouped_squares:
+        if 6 <= len(group) and group[0][1] > 0.2 * im_size:
+            group_all.extend(group)
+    if print_logs:
+        print("\nLista konturów o obwodzie zbliżonym do obwodu kafelka: \n", group_all, "\n")
+
+    repeat_num = 1
+    while True:
+        squares_detected = 0
+        false_squares = []
+        square_approxs = []
+        for cont in group_all:
+            flag = False
+            square_approx = cv2.approxPolyDP(squares[cont[0]], 0.05 * cont[1], False)
+            if len(square_approx) < 4 or len(square_approx) > 7:
+                false_squares.append(cont[0])
+                flag = True
+            if not flag:
+                square_approx = extract_square(square_approx)
+                is_square = check_square(square_approx, 0.1 * repeat_num)
+                square_approx = square_approx.reshape(len(square_approx), 2)
+                if is_square:
+                    squares_detected += 1
+                    square_approxs.append(square_approx)
+                else:
+                    false_squares.append(cont[0])
+        if 9 >= squares_detected >= 6 or repeat_num >= 10:
+            square_approxs_all.extend(square_approxs)
+            for idx, _ in group_all:
+                if idx not in false_squares:
+                    final_group.append(idx)
+            break
+        repeat_num += 1
+
+    def draw_square(img, vertices):
+        for sq_num in range(4):
+            cv2.line(img, vertices[sq_num % 4], vertices[(sq_num+1) % 4], [0, 0, 0], 1)
+
+    img_2 = im.copy()
+    img_3 = im.copy()
+    for sa in square_approxs_all:
+        # print(check_square(sa, 1, True))
+        draw_square(img_2, sa)
+    if print_logs:
+        print("Współrzędne wierzchołków wykrytych kafelków: ")
+        it = 1
+        for sqa in square_approxs_all:
+            print(f"Wierzchołki {it}: {sqa}")
+            it += 1
+
+    # ----- Fragment do wyrysowania wszystkich konturów -----
+    # j = 0
+    # for square in squares:
+    #     print("sq: ", square)
+    #     for el in square:
+    #         img_2[el[0][1], el[0][0]] = [127, 127, 127]
+    #     cv2.waitKey(1)
+    #     j += 1
+
+    if print_logs:
+        cv2.imshow("Kontury wykrytych kafelkow: ", img_2)
+    char_points = []
+    for tile_nodes in square_approxs_all:
+        char_points.append(char_square_points(tile_nodes))
+
+    prev_mids = []
+    for i in range(len(char_points)):
+        prev_mids.append([char_points[i][0][0], char_points[i][0][1]])
+
+    im_HSV = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
+    all_mids, edge_len = recover_lost_squares(prev_mids, img_3, im_HSV)
+    all_mids = all_mids[sort_by_y(all_mids)]
+    all_mids_sorted = []
+    for i in range(0, 9, 3):
+        mids_in_row = all_mids[i:(i+3)]
+        mids_in_row = mids_in_row[sort_by_x(mids_in_row)]
+        all_mids_sorted.extend(mids_in_row)
+
+    print("11: ", all_mids_sorted)
+
+    char_points2 = []
+    for mid in all_mids_sorted:
+        char_points2.append(char_square_points_from_center(mid, edge_len))
+    print("all_mids: ", all_mids_sorted)
+
+    HSV_mean = colors_mean(im_HSV, char_points2, 5)
+
+    # mp = np.array([[178, 199], [109, 199], [109, 260], [241, 263], [112, 135], [235, 141], [173, 140]])
+    # mp = np.array([[178, 199], [109, 199], [109, 260], [112, 135], [173, 140], [174, 264]])
+    # mp = np.array([[178, 199], [109, 199], [112, 135], [173, 140], [235, 141], [235, 198]])
+    # mp = np.array([[178, 199], [109, 199], [109, 260], [174, 264], [241, 263], [235, 198]])
+    # mp = np.array([[178, 199], [173, 140], [174, 264], [235, 141], [235, 198], [241, 263]])
+
+    for i in range(len(all_mids_sorted)):
+        for m in range(5):
+            for n in range(5):
+                img_3[all_mids[i, 1] + n, all_mids[i, 0] + m] = [127, 127, 127]
+
+    wall_colors = []
+    tile_colors = []
+    for i in range(len(HSV_mean)):
+        HSV = HSV_mean[i]
+        H, S, V = HSV
+        if S < 60 and V > 150:
+            col = TileColor.WHITE
+        elif (H < 8 or H > 165) and S > 100 and V > 100:
+            col = TileColor.RED
+        elif 8 <= H < 25 and S > 100 and V > 100:
+            col = TileColor.ORANGE
+        elif 25 <= H < 40 and S > 80 and V > 100:
+            col = TileColor.YELLOW
+        elif 40 <= H < 85 and S > 80 and V > 80:
+            col = TileColor.GREEN
+        elif 90 <= H < 130 and S > 100 and V > 80:
+            col = TileColor.BLUE
+        else:
+            col = None
+            print("Niepoprawnie zidentyfikowany kolor")
+        tile_colors.append(col)
+        if i == 4:
+            wall_colors.append(col)
+
+    print("\nBarwy kafelków w przestrzeni HSV i wykryty kolor:")
+    for i in range(len(HSV_mean)):
+        HSV = HSV_mean[i]
+        tile_c = tile_colors[i]
+        print(f"{HSV},      {tile_c}")
+
+    img_4 = im.copy()
+
+    for i in range(len(tile_colors)):
+        tile_c = tile_colors[i]
+        if tile_c == TileColor.WHITE:
+            letter = "W"
+        elif tile_c == TileColor.GREEN:
+            letter = "G"
+        elif tile_c == TileColor.RED:
+            letter = "R"
+        elif tile_c == TileColor.BLUE:
+            letter = "B"
+        elif tile_c == TileColor.ORANGE:
+            letter = "O"
+        elif tile_c == TileColor.YELLOW:
+            letter = "Y"
+        else:
+            letter = "?"
+        cv2.putText(img_4, letter, (int(char_points2[i][0][0] - 10), int(char_points2[i][0][1] + 20)),
+                    cv2.FONT_HERSHEY_SIMPLEX, 1, [0, 0, 0], 2)
+
+    cv2.imshow("Kontury", img_3)
+    cv2.imshow("Rubik", img_4)
+
+    tile_colors = rotate_wall(tile_colors, wall_deg)
+    return tile_colors
+
+
+img_nr = 2
+# tile_colors_1 = detect_wall(f'photos/{img_nr}/image0.jpeg', 3)
+# tile_colors_2 = detect_wall(f'photos/{img_nr}/image1.jpeg', 3)
+tile_colors_3 = detect_wall(f'photos/{img_nr}/image2.jpeg', 3, print_logs=True)
+# tile_colors_4 = detect_wall(f'photos/{img_nr}/image3.jpeg', 3)
+# tile_colors_5 = detect_wall(f'photos/{img_nr}/image4.jpeg', 3)
+# tile_colors_6 = detect_wall(f'photos/{img_nr}/image5.jpeg', 3)
+cv2.waitKey(0)
+cv2.destroyAllWindows()

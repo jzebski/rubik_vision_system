@@ -1,0 +1,142 @@
+import cv2
+import numpy as np
+
+from rubik_screen import RubikScreen
+from rubik_tile import RubikTile
+from rubik_cube import RubikCube
+from tile_color import TileColor
+from wall_name import WallName
+from copy import deepcopy
+import kociemba
+
+from rubik_vision import detect_wall
+
+
+def moves_sequence(cube, screen, moves_str, disp_time):
+    screen.draw_cube(cube)
+    screen.show()
+    cv2.waitKey(disp_time)
+    moves_list = moves_str.split(" ")
+    move_num = 0
+    for move in moves_list:
+        screen.disp_moves_list(moves_str, move_num)
+        cube.move(move)
+        screen.draw_cube(cube)
+        screen.show()
+        cv2.waitKey(disp_time)
+        move_num += 1
+    cv2.destroyAllWindows()
+
+
+def convert_to_kociemba(cube):
+    # U - biały
+    # F - zielony
+    # R - czerwony
+    # B - niebieski
+    # L - pomarańczowy
+    # D - żółty
+    cube_str = ""
+    tiles_conv = deepcopy(cube.tiles_list)
+    tiles_conv = [tiles_conv[0], tiles_conv[2], tiles_conv[1], tiles_conv[5], tiles_conv[4], tiles_conv[3]]
+    for wall in tiles_conv:
+        for tile in wall:
+            if tile.color == TileColor.WHITE:
+                cube_str += 'U'
+            elif tile.color == TileColor.GREEN:
+                cube_str += 'F'
+            elif tile.color == TileColor.RED:
+                cube_str += 'R'
+            elif tile.color == TileColor.BLUE:
+                cube_str += 'B'
+            elif tile.color == TileColor.ORANGE:
+                cube_str += 'L'
+            elif tile.color == TileColor.YELLOW:
+                cube_str += 'D'
+            else:
+                print("Niepoprawny kolor kafelka")
+                return
+    return cube_str
+
+
+def convert_from_kociemba(cube_koc):
+    # U - biały
+    # F - zielony
+    # R - czerwony
+    # B - niebieski
+    # L - pomarańczowy
+    # D - żółty
+    cube_koc = [cube_koc[:9], cube_koc[18:27], cube_koc[9:18], cube_koc[45:], cube_koc[36:45], cube_koc[27:36]]
+    cube_tiles = [[] for _ in range(6)]
+    i = 0
+    walls = [WallName.UP, WallName.FRONT, WallName.RIGHT, WallName.BACK, WallName.LEFT, WallName.DOWN]
+    for wall in cube_koc:
+        j = 0
+        for tile_str in wall:
+            if tile_str == 'U':
+                cube_tiles[i].append(RubikTile(TileColor.WHITE, walls[i], j))
+            elif tile_str == 'F':
+                cube_tiles[i].append(RubikTile(TileColor.GREEN, walls[i], j))
+            elif tile_str == 'R':
+                cube_tiles[i].append(RubikTile(TileColor.RED, walls[i], j))
+            elif tile_str == 'B':
+                cube_tiles[i].append(RubikTile(TileColor.BLUE, walls[i], j))
+            elif tile_str == 'L':
+                cube_tiles[i].append(RubikTile(TileColor.ORANGE, walls[i], j))
+            elif tile_str == 'D':
+                cube_tiles[i].append(RubikTile(TileColor.YELLOW, walls[i], j))
+            else:
+                print("Niepoprawny znacznik koloru")
+                return
+            j += 1
+        i += 1
+    cube_tiles = np.array(cube_tiles)
+    return RubikCube(cube_tiles)
+
+
+def main():
+    tile_size = 50
+    rb_screen = RubikScreen(tile_size)
+
+    white_tiles = [RubikTile(TileColor.WHITE, WallName.UP, i) for i in range(9)]
+    green_tiles = [RubikTile(TileColor.GREEN, WallName.FRONT, i) for i in range(9)]
+    red_tiles = [RubikTile(TileColor.RED, WallName.RIGHT, i) for i in range(9)]
+    blue_tiles = [RubikTile(TileColor.BLUE, WallName.BACK, i) for i in range(9)]
+    orange_tiles = [RubikTile(TileColor.ORANGE, WallName.LEFT, i) for i in range(9)]
+    yellow_tiles = [RubikTile(TileColor.YELLOW, WallName.DOWN, i) for i in range(9)]
+
+    img_nr = 2
+    tile_colors_1 = detect_wall(f'photos/{img_nr}/image1.jpeg', 3)
+    tile_colors_2 = detect_wall(f'photos/{img_nr}/image2.jpeg', 3)
+    tile_colors_3 = detect_wall(f'photos/{img_nr}/image3.jpeg', 3)
+    tile_colors_4 = detect_wall(f'photos/{img_nr}/image4.jpeg', 3)
+    tile_colors_5 = detect_wall(f'photos/{img_nr}/image5.jpeg', 3)
+    tile_colors_6 = detect_wall(f'photos/{img_nr}/image6.jpeg', 3)
+
+    tiles_up = [RubikTile(tile_colors_1[i], WallName.UP, i) for i in range(9)]
+    tiles_front = [RubikTile(tile_colors_2[i], WallName.FRONT, i) for i in range(9)]
+    tiles_right = [RubikTile(tile_colors_3[i], WallName.RIGHT, i) for i in range(9)]
+    tiles_back = [RubikTile(tile_colors_4[i], WallName.BACK, i) for i in range(9)]
+    tiles_left = [RubikTile(tile_colors_5[i], WallName.LEFT, i) for i in range(9)]
+    tiles_down = [RubikTile(tile_colors_6[i], WallName.DOWN, i) for i in range(9)]
+    tiles_list = np.array([tiles_up, tiles_front, tiles_right, tiles_back, tiles_left, tiles_down])
+
+    # tiles_list = np.array([white_tiles, green_tiles, red_tiles, blue_tiles, orange_tiles, yellow_tiles])
+    rb_cube = RubikCube(tiles_list)
+
+    # rb_cube = convert_from_kociemba('DRLUUBFBRBLURRLRUBLRDDFDLFUFUFFDBRDUBRUFLLFDDBFLUBLRBD')
+    # print(rb_cube)
+    # rb_screen.draw_cube(rb_cube)
+    # rb_screen.show()
+    # cv2.waitKey(10000)
+
+    # cube_kociemba = convert_to_kociemba(rb_cube)
+    # print(cube_kociemba)
+    #
+    # moves = kociemba.solve(cube_kociemba)
+    # print(moves)
+    #
+    # moves_sequence(rb_cube, rb_screen, moves, 50000)
+
+
+if __name__ == "__main__":
+    main()
