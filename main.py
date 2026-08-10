@@ -104,13 +104,16 @@ def main():
     orange_tiles = [RubikTile(TileColor.ORANGE, WallName.LEFT, i) for i in range(9)]
     yellow_tiles = [RubikTile(TileColor.YELLOW, WallName.DOWN, i) for i in range(9)]
 
-    img_nr = 2
-    tile_colors_1 = detect_wall(f'photos/{img_nr}/image1.jpeg', 3)
-    tile_colors_2 = detect_wall(f'photos/{img_nr}/image2.jpeg', 3)
-    tile_colors_3 = detect_wall(f'photos/{img_nr}/image3.jpeg', 3)
-    tile_colors_4 = detect_wall(f'photos/{img_nr}/image4.jpeg', 3)
-    tile_colors_5 = detect_wall(f'photos/{img_nr}/image5.jpeg', 3)
-    tile_colors_6 = detect_wall(f'photos/{img_nr}/image6.jpeg', 3)
+    img_nr = 7
+    wall_deg = 3
+    # 2 - [2, 2, 1, 0, 0, 2]
+    # 3 - [3, 3, 3, 3, 3, 3]
+    tile_colors_1 = detect_wall(f'photos/{img_nr}/image0.jpeg', wall_deg)
+    tile_colors_2 = detect_wall(f'photos/{img_nr}/image1.jpeg', wall_deg)
+    tile_colors_3 = detect_wall(f'photos/{img_nr}/image2.jpeg', wall_deg)
+    tile_colors_4 = detect_wall(f'photos/{img_nr}/image3.jpeg', wall_deg)
+    tile_colors_5 = detect_wall(f'photos/{img_nr}/image4.jpeg', wall_deg)
+    tile_colors_6 = detect_wall(f'photos/{img_nr}/image5.jpeg', wall_deg)
 
     tiles_up = [RubikTile(tile_colors_1[i], WallName.UP, i) for i in range(9)]
     tiles_front = [RubikTile(tile_colors_2[i], WallName.FRONT, i) for i in range(9)]
@@ -124,10 +127,9 @@ def main():
     rb_cube = RubikCube(tiles_list)
 
     # rb_cube = convert_from_kociemba('DRLUUBFBRBLURRLRUBLRDDFDLFUFUFFDBRDUBRUFLLFDDBFLUBLRBD')
-    # print(rb_cube)
-    # rb_screen.draw_cube(rb_cube)
-    # rb_screen.show()
-    # cv2.waitKey(10000)
+    rb_screen.draw_cube(rb_cube)
+    rb_screen.show()
+    cv2.waitKey(100000)
 
     # cube_kociemba = convert_to_kociemba(rb_cube)
     # print(cube_kociemba)
@@ -135,7 +137,7 @@ def main():
     # moves = kociemba.solve(cube_kociemba)
     # print(moves)
     #
-    # moves_sequence(rb_cube, rb_screen, moves, 50000)
+    # moves_sequence(rb_cube, rb_screen, moves, 500)
 
 
 if __name__ == "__main__":
