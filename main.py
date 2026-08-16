@@ -104,7 +104,7 @@ def main():
     orange_tiles = [RubikTile(TileColor.ORANGE, WallName.LEFT, i) for i in range(9)]
     yellow_tiles = [RubikTile(TileColor.YELLOW, WallName.DOWN, i) for i in range(9)]
 
-    img_nr = 7
+    img_nr = 11
     wall_deg = 3
     # 2 - [2, 2, 1, 0, 0, 2]
     # 3 - [3, 3, 3, 3, 3, 3]
