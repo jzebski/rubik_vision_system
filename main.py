@@ -8,6 +8,7 @@ from tile_color import TileColor
 from wall_name import WallName
 from copy import deepcopy
 import kociemba
+import time
 
 from rubik_vision import detect_wall, rotate_wall
 
@@ -89,31 +90,32 @@ def rotate_to_white_top(tiles_list, mid_colors):
             new_mid_colors[1] = mid_colors[3]
             new_mid_colors[0] = mid_colors[5]
     green_loc = np.argwhere(new_mid_colors == TileColor.GREEN)[0][0]
+    ret_tiles_list = new_tiles_list.copy()
     if green_loc != 1:
         if green_loc == 2:
-            tiles_list[0] = rotate_wall(new_tiles_list[0], 3)
-            tiles_list[4] = rotate_wall(new_tiles_list[1], 0)
-            tiles_list[1] = rotate_wall(new_tiles_list[2], 0)
-            tiles_list[2] = rotate_wall(new_tiles_list[3], 0)
-            tiles_list[3] = rotate_wall(new_tiles_list[4], 0)
-            tiles_list[5] = rotate_wall(new_tiles_list[5], 1)
+            ret_tiles_list[0] = rotate_wall(new_tiles_list[0], 3)
+            ret_tiles_list[4] = rotate_wall(new_tiles_list[1], 0)
+            ret_tiles_list[1] = rotate_wall(new_tiles_list[2], 0)
+            ret_tiles_list[2] = rotate_wall(new_tiles_list[3], 0)
+            ret_tiles_list[3] = rotate_wall(new_tiles_list[4], 0)
+            ret_tiles_list[5] = rotate_wall(new_tiles_list[5], 1)
         elif green_loc == 3:
-            tiles_list[0] = rotate_wall(new_tiles_list[0], 2)
-            tiles_list[3] = rotate_wall(new_tiles_list[1], 0)
-            tiles_list[4] = rotate_wall(new_tiles_list[2], 0)
-            tiles_list[1] = rotate_wall(new_tiles_list[3], 0)
-            tiles_list[2] = rotate_wall(new_tiles_list[4], 0)
-            tiles_list[5] = rotate_wall(new_tiles_list[5], 2)
+            ret_tiles_list[0] = rotate_wall(new_tiles_list[0], 2)
+            ret_tiles_list[3] = rotate_wall(new_tiles_list[1], 0)
+            ret_tiles_list[4] = rotate_wall(new_tiles_list[2], 0)
+            ret_tiles_list[1] = rotate_wall(new_tiles_list[3], 0)
+            ret_tiles_list[2] = rotate_wall(new_tiles_list[4], 0)
+            ret_tiles_list[5] = rotate_wall(new_tiles_list[5], 2)
         elif green_loc == 4:
-            tiles_list[0] = rotate_wall(new_tiles_list[0], 1)
-            tiles_list[2] = rotate_wall(new_tiles_list[1], 0)
-            tiles_list[3] = rotate_wall(new_tiles_list[2], 0)
-            tiles_list[4] = rotate_wall(new_tiles_list[3], 0)
-            tiles_list[1] = rotate_wall(new_tiles_list[4], 0)
-            tiles_list[5] = rotate_wall(new_tiles_list[5], 3)
+            ret_tiles_list[0] = rotate_wall(new_tiles_list[0], 1)
+            ret_tiles_list[2] = rotate_wall(new_tiles_list[1], 0)
+            ret_tiles_list[3] = rotate_wall(new_tiles_list[2], 0)
+            ret_tiles_list[4] = rotate_wall(new_tiles_list[3], 0)
+            ret_tiles_list[1] = rotate_wall(new_tiles_list[4], 0)
+            ret_tiles_list[5] = rotate_wall(new_tiles_list[5], 3)
     else:
-        tiles_list = new_tiles_list.copy()
-    return tiles_list
+        ret_tiles_list = new_tiles_list.copy()
+    return ret_tiles_list
 
 
 def convert_to_kociemba(cube):
@@ -199,44 +201,88 @@ def main():
     # 11 -> 4
     # 4 -> 5
 
-    img_nr = 7
-    wall_deg_list = [0 for i in range(6)]
-    if img_nr == 2:
-        wall_deg_list = [2, 2, 1, 0, 0, 2]
-    elif img_nr == 3:
-        wall_deg_list = [3, 3, 3, 3, 3, 3]
-    elif img_nr == 4:
-        wall_deg_list = [3, 3, 3, 3, 3, 0]
-    elif img_nr == 5:
-        wall_deg_list = [3, 3, 3, 3, 3, 0]
-    elif img_nr == 6:
-        wall_deg_list = [3, 3, 3, 3, 3, 0]
-    elif img_nr == 7:
-        wall_deg_list = [3, 3, 3, 3, 3, 0]
-    elif img_nr == 8:
-        wall_deg_list = [3, 3, 3, 3, 3, 0]
-    elif img_nr == 9:
-        wall_deg_list = [3, 3, 3, 3, 3, 0]
-    elif img_nr == 10:
-        wall_deg_list = [3, 3, 3, 3, 3, 0]
-    elif img_nr == 11:
-        wall_deg_list = [3, 3, 3, 3, 3, 0]
-    elif img_nr == 12:
-        wall_deg_list = [3, 3, 3, 3, 3, 0]
-    elif img_nr == 13:
-        wall_deg_list = [3, 3, 3, 3, 3, 0]
+    # img_nr = 7
+    # wall_deg_list = [0 for i in range(6)]
+    # if img_nr == 2:
+    #     wall_deg_list = [2, 2, 1, 0, 0, 2]
+    # elif img_nr == 3:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 3]
+    # elif img_nr == 4:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
+    # elif img_nr == 5:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
+    # elif img_nr == 6:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
+    # elif img_nr == 7:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
+    # elif img_nr == 8:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
+    # elif img_nr == 9:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
+    # elif img_nr == 10:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
+    # elif img_nr == 11:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
+    # elif img_nr == 12:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
+    # elif img_nr == 13:
+    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
+    #
+    # tile_colors_1 = detect_wall(f'photos/{img_nr}/image0.jpeg', wall_deg_list[0])
+    # tile_colors_2 = detect_wall(f'photos/{img_nr}/image1.jpeg', wall_deg_list[1])
+    # tile_colors_3 = detect_wall(f'photos/{img_nr}/image2.jpeg', wall_deg_list[2])
+    # tile_colors_4 = detect_wall(f'photos/{img_nr}/image3.jpeg', wall_deg_list[3])
+    # tile_colors_5 = detect_wall(f'photos/{img_nr}/image4.jpeg', wall_deg_list[4])
+    # tile_colors_6 = detect_wall(f'photos/{img_nr}/image5.jpeg', wall_deg_list[5])
+    #
+    # wall_deg_list = [3, 3, 3, 3, 3, 3]
+    # tile_colors_1 = detect_wall(f'cam_images/wall_0.jpg', wall_deg_list[0])
+    # tile_colors_2 = detect_wall(f'cam_images/wall_1.jpg', wall_deg_list[1], print_logs=True)
+    # tile_colors_3 = detect_wall(f'cam_images/wall_2.jpg', wall_deg_list[2])
+    # tile_colors_4 = detect_wall(f'cam_images/wall_3.jpg', wall_deg_list[3])
+    # tile_colors_5 = detect_wall(f'cam_images/wall_4.jpg', wall_deg_list[4])
+    # tile_colors_6 = detect_wall(f'cam_images/wall_5.jpg', wall_deg_list[5])
 
-    tile_colors_1 = detect_wall(f'photos/{img_nr}/image0.jpeg', wall_deg_list[0])
-    tile_colors_2 = detect_wall(f'photos/{img_nr}/image1.jpeg', wall_deg_list[1])
-    tile_colors_3 = detect_wall(f'photos/{img_nr}/image2.jpeg', wall_deg_list[2])
-    tile_colors_4 = detect_wall(f'photos/{img_nr}/image3.jpeg', wall_deg_list[3])
-    tile_colors_5 = detect_wall(f'photos/{img_nr}/image4.jpeg', wall_deg_list[4])
-    tile_colors_6 = detect_wall(f'photos/{img_nr}/image5.jpeg', wall_deg_list[5])
+    # cap = cv2.VideoCapture('http://192.168.101.107:4747/video')
+    cap = cv2.VideoCapture(1)
+    walls_scanned = 0
+    time_interval = 5.0
+    wall_deg_list = [0, 0, 0, 0, 0, 1]
+    scan_time = time.time()
+    tile_colors_list = []
+    while walls_scanned < 6:
+        ret, frame = cap.read()
+        if not ret:
+            break
+        time_lapse = time.time() - scan_time
+        if time_lapse >= time_interval:
+            temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
+            cv2.imwrite(temp_file_name, frame)
+            print(f"Analiza ścianki nr: {walls_scanned}")
+            try:
+                colors = detect_wall(temp_file_name, wall_deg=wall_deg_list[walls_scanned])
+                tile_colors_list.append(colors)
+                print(f"Zeskanowano ściankę nr {walls_scanned}\n")
 
+                walls_scanned += 1
+                scan_time = time.time()
+            except Exception as e:
+                print(f"Błąd analizy: {e}\n")
+        else:
+            cv2.putText(frame, f"Skan za: {round(time_interval - time_lapse, 1)}s (Zeskanowano {walls_scanned}/6)",
+                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+            cv2.imshow("Obraz z kamery", frame)
+            cv2.waitKey(1)
+
+    cap.release()
+    cv2.destroyAllWindows()
+
+    tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tile_colors_list
     mid_colors = np.array([tile_colors_1[4], tile_colors_2[4], tile_colors_3[4], tile_colors_4[4],
-                  tile_colors_5[4], tile_colors_6[4]])
+                           tile_colors_5[4], tile_colors_6[4]])
 
-    tiles_list = np.array([tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6])
+    tiles_list = np.array(
+        [tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6])
     # print(tiles_list)
     tiles_list = rotate_to_white_top(tiles_list, mid_colors)
     tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tiles_list
@@ -256,16 +302,25 @@ def main():
     rb_cube = RubikCube(tiles_list)
 
     # rb_cube = convert_from_kociemba('DRLUUBFBRBLURRLRUBLRDDFDLFUFUFFDBRDUBRUFLLFDDBFLUBLRBD')
-    # rb_screen.draw_cube(rb_cube)
-    # rb_screen.show()
-    # cv2.waitKey(500000)
+    rb_screen.draw_cube(rb_cube)
+    rb_screen.show()
+    cv2.waitKey(3000)
 
     cube_kociemba = convert_to_kociemba(rb_cube)
-
     moves = kociemba.solve(cube_kociemba)
+    moves_sequence(rb_cube, rb_screen, moves, 250)
+    cv2.waitKey(3000)
 
-    moves_sequence(rb_cube, rb_screen, moves, 100)
+    print(f"Lista ruchów: \n {moves}")
 
 
 if __name__ == "__main__":
     main()
+
+
+# Znane problemy:
+# ---> Przy zbyt odległej kostce - detekcja problematyczna
+# ---> Obraz z kamery nie powinien być obrócony o więcej niż 45 stopni
+# ---> Problemy z ekstrapolacją przy 6 znalezionych kafelkach - problemy z identyfikacją minimów lokalnych
+#       (przerwy między kafelkami)
+# ---> grupowanie (klasteryzacja) kafelków - możliwe znalezienie zbyt małej liczby kafelków

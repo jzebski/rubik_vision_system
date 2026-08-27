@@ -53,7 +53,7 @@ def extract_square(all_nodes):
 #   -> zmienna pomocnicza, do wypisania przebiegu funkcji
 # WYJŚCIA:
 #   -> wynik oceny: True, jeśli czworokąt jest w przybliżeniu kwadratem
-def check_square_and_color(vertices, img_hsv, eps=0.1, print_log=False):
+def check_square_and_color(vertices, img_hsv, eps=0.05, print_log=False):
     first_edge_l = None
     is_square = True
     edge_mean = 0
@@ -98,6 +98,8 @@ def check_square_and_color(vertices, img_hsv, eps=0.1, print_log=False):
     edge_mean /= 4
     if edge_mean <= 0.06 * img_hsv.shape[0]:
         is_square = False
+    if max(edges_list) > 0.3 * min(img_hsv.shape[:1]):
+        is_square = False
     if print_log:
         print(f"Średnia długość krawędzi kostki: {round(edge_mean, 2)}")
     d1 = np.sqrt((vertices[2][0] - vertices[0][0])**2 + (vertices[2][1] - vertices[0][1])**2)
@@ -114,7 +116,7 @@ def check_square_and_color(vertices, img_hsv, eps=0.1, print_log=False):
     c = colors_mean(img_hsv, char_points, 5)
     h, s, v = c[0]
     if not (
-            (s < 60 and v > 150) or
+            (s < 60 and v > 135) or
             ((h < 8 or h > 165) and s > 100 and v > 100) or
             (8 <= h < 25 and s > 100 and v > 100) or
             (25 <= h < 40 and s > 80 and v > 100) or
@@ -377,7 +379,7 @@ def is_color_correct(hsv):
     s = hsv[0][1]
     v = hsv[0][2]
     return (
-            (s < 60 and v > 150) or
+            (s < 60 and v > 135) or
             ((h < 8 or h > 165) and s > 100 and v > 100) or
             (8 <= h < 25 and s > 100 and v > 100) or
             (25 <= h < 40 and s > 80 and v > 100) or
@@ -396,7 +398,7 @@ def borders_2_3(dist_arr_classified, dist_arr, min_dist, b3, base_vect, midpoint
     rows, cols = np.indices(new_dist_arr_classified.shape)
     mask_idx = (rows >= min_idx) & (cols >= min_idx)
     mask_23 = (new_dist_arr_classified == 2) | (new_dist_arr_classified == 3)
-    mask_dist = (dist_arr > (b3 - 0.1) * min_dist) & (dist_arr < (b3 + 0.1) * min_dist)
+    mask_dist = (dist_arr > (b3 - 0.15) * min_dist) & (dist_arr < (b3 + 0.15) * min_dist)
     mask_all = mask_23 & mask_dist & mask_idx
     check_vect = midpoints[:, np.newaxis, :] - midpoints[np.newaxis, :, :]
     len_vb = np.sqrt(base_vect[0]**2 + base_vect[1]**2)
@@ -711,6 +713,7 @@ def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25, print_logs=F
                     # print("x: ", xcoords2)
                     # print("y: ", ycoords2)
                     v_chan_pix_line2 = pix_line2[:, 2]
+                    # print(v_chan_pix_line2)
                     # xy_coords2 = np.vstack((xcoords2, ycoords2)).T
                     valleys2, _ = find_peaks(-v_chan_pix_line2, prominence=15, distance=10)
                     if print_logs:
@@ -812,7 +815,7 @@ def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25, print_logs=F
                                          added_rows_classified[:, :(len(mid_points)-len(new_points_reduced))]))
         dist_arr_classified = np.hstack((dist_arr_classified, added_rows_classified.T))
         dist_arr_classified = borders_2_3(dist_arr_classified, dist_arr, min_dist, borders[3], dir_vect, mid_points,
-                                          tol=0.09, min_idx=len(mid_points)-len(new_points_reduced)-2)
+                                          tol=0.09)
         if print_logs:
             print("\nMacierz klas odległości między środkami kafelków - zaktualizowana:")
             print(dist_arr_classified)
@@ -822,7 +825,7 @@ def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25, print_logs=F
 
 def detect_wall(file_path, wall_deg=0, print_logs=False):
     im = cv2.imread(file_path)
-    im_size = 360
+    im_size = 720
 
     im = cv2.resize(im, [im_size, int(im_size * (im.shape[0]/im.shape[1]))])
     gray_img = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
@@ -945,6 +948,10 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
     # print(prev_mids)
 
     all_mids, edge_len = recover_lost_squares(prev_mids, img_3, im_HSV, print_logs=print_logs)
+    if all_mids is None:
+        raise Exception("Nie wykryto kafelków")
+    if len(all_mids) != 9:
+        raise Exception("Niepoprawna liczba wykrytych kafelków")
     all_mids = all_mids[sort_by_y(all_mids)]
     all_mids_sorted = []
     for i in range(0, 9, 3):
@@ -972,7 +979,7 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
     for i in range(len(HSV_mean)):
         HSV = HSV_mean[i]
         H, S, V = HSV
-        if S < 60 and V > 150:
+        if S < 60 and V > 135:
             col = TileColor.WHITE
         elif (H < 8 or H > 165) and S > 100 and V > 100:
             col = TileColor.RED
@@ -988,6 +995,7 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
             col = None
             if print_logs:
                 print("Niepoprawnie zidentyfikowany kolor")
+            raise Exception("Incorrect color")
         tile_colors.append(col)
         if i == 4:
             wall_colors.append(col)
