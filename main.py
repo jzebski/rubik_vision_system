@@ -9,7 +9,7 @@ from wall_name import WallName
 from copy import deepcopy
 import kociemba
 
-from rubik_vision import detect_wall
+from rubik_vision import detect_wall, rotate_wall
 
 
 def moves_sequence(cube, screen, moves_str, disp_time):
@@ -26,6 +26,94 @@ def moves_sequence(cube, screen, moves_str, disp_time):
         cv2.waitKey(disp_time)
         move_num += 1
     cv2.destroyAllWindows()
+
+
+def rotate_to_white_top(tiles_list, mid_colors):
+    new_tiles_list = tiles_list.copy()
+    white_loc = np.argwhere(mid_colors == TileColor.WHITE)[0][0]
+    new_mid_colors = mid_colors.copy()
+    if white_loc != 0:
+        if white_loc == 1:
+            new_tiles_list[3] = rotate_wall(tiles_list[0], 2)
+            new_tiles_list[0] = rotate_wall(tiles_list[1], 0)
+            new_tiles_list[2] = rotate_wall(tiles_list[2], 3)
+            new_tiles_list[5] = rotate_wall(tiles_list[3], 2)
+            new_tiles_list[4] = rotate_wall(tiles_list[4], 1)
+            new_tiles_list[1] = rotate_wall(tiles_list[5], 0)
+            new_mid_colors[3] = mid_colors[0]
+            new_mid_colors[0] = mid_colors[1]
+            new_mid_colors[5] = mid_colors[3]
+            new_mid_colors[1] = mid_colors[5]
+        elif white_loc == 2:
+            new_tiles_list[4] = rotate_wall(tiles_list[0], 1)
+            new_tiles_list[1] = rotate_wall(tiles_list[1], 1)
+            new_tiles_list[0] = rotate_wall(tiles_list[2], 1)
+            new_tiles_list[3] = rotate_wall(tiles_list[3], 3)
+            new_tiles_list[5] = rotate_wall(tiles_list[4], 1)
+            new_tiles_list[2] = rotate_wall(tiles_list[5], 1)
+            new_mid_colors[4] = mid_colors[0]
+            new_mid_colors[0] = mid_colors[2]
+            new_mid_colors[5] = mid_colors[4]
+            new_mid_colors[2] = mid_colors[5]
+        elif white_loc == 3:
+            new_tiles_list[1] = rotate_wall(tiles_list[0], 0)
+            new_tiles_list[5] = rotate_wall(tiles_list[1], 0)
+            new_tiles_list[2] = rotate_wall(tiles_list[2], 1)
+            new_tiles_list[0] = rotate_wall(tiles_list[3], 2)
+            new_tiles_list[4] = rotate_wall(tiles_list[4], 3)
+            new_tiles_list[3] = rotate_wall(tiles_list[5], 2)
+            new_mid_colors[1] = mid_colors[0]
+            new_mid_colors[5] = mid_colors[1]
+            new_mid_colors[0] = mid_colors[3]
+            new_mid_colors[3] = mid_colors[5]
+        elif white_loc == 4:
+            new_tiles_list[2] = rotate_wall(tiles_list[0], 1)
+            new_tiles_list[1] = rotate_wall(tiles_list[1], 3)
+            new_tiles_list[5] = rotate_wall(tiles_list[2], 1)
+            new_tiles_list[3] = rotate_wall(tiles_list[3], 1)
+            new_tiles_list[0] = rotate_wall(tiles_list[4], 1)
+            new_tiles_list[4] = rotate_wall(tiles_list[5], 1)
+            new_mid_colors[2] = mid_colors[0]
+            new_mid_colors[5] = mid_colors[2]
+            new_mid_colors[0] = mid_colors[4]
+            new_mid_colors[4] = mid_colors[5]
+        elif white_loc == 5:
+            new_tiles_list[5] = rotate_wall(tiles_list[0], 0)
+            new_tiles_list[3] = rotate_wall(tiles_list[1], 2)
+            new_tiles_list[2] = rotate_wall(tiles_list[2], 2)
+            new_tiles_list[1] = rotate_wall(tiles_list[3], 2)
+            new_tiles_list[4] = rotate_wall(tiles_list[4], 2)
+            new_tiles_list[0] = rotate_wall(tiles_list[5], 0)
+            new_mid_colors[5] = mid_colors[0]
+            new_mid_colors[3] = mid_colors[1]
+            new_mid_colors[1] = mid_colors[3]
+            new_mid_colors[0] = mid_colors[5]
+    green_loc = np.argwhere(new_mid_colors == TileColor.GREEN)[0][0]
+    if green_loc != 1:
+        if green_loc == 2:
+            tiles_list[0] = rotate_wall(new_tiles_list[0], 3)
+            tiles_list[4] = rotate_wall(new_tiles_list[1], 0)
+            tiles_list[1] = rotate_wall(new_tiles_list[2], 0)
+            tiles_list[2] = rotate_wall(new_tiles_list[3], 0)
+            tiles_list[3] = rotate_wall(new_tiles_list[4], 0)
+            tiles_list[5] = rotate_wall(new_tiles_list[5], 1)
+        elif green_loc == 3:
+            tiles_list[0] = rotate_wall(new_tiles_list[0], 2)
+            tiles_list[3] = rotate_wall(new_tiles_list[1], 0)
+            tiles_list[4] = rotate_wall(new_tiles_list[2], 0)
+            tiles_list[1] = rotate_wall(new_tiles_list[3], 0)
+            tiles_list[2] = rotate_wall(new_tiles_list[4], 0)
+            tiles_list[5] = rotate_wall(new_tiles_list[5], 2)
+        elif green_loc == 4:
+            tiles_list[0] = rotate_wall(new_tiles_list[0], 1)
+            tiles_list[2] = rotate_wall(new_tiles_list[1], 0)
+            tiles_list[3] = rotate_wall(new_tiles_list[2], 0)
+            tiles_list[4] = rotate_wall(new_tiles_list[3], 0)
+            tiles_list[1] = rotate_wall(new_tiles_list[4], 0)
+            tiles_list[5] = rotate_wall(new_tiles_list[5], 3)
+    else:
+        tiles_list = new_tiles_list.copy()
+    return tiles_list
 
 
 def convert_to_kociemba(cube):
@@ -104,16 +192,54 @@ def main():
     orange_tiles = [RubikTile(TileColor.ORANGE, WallName.LEFT, i) for i in range(9)]
     yellow_tiles = [RubikTile(TileColor.YELLOW, WallName.DOWN, i) for i in range(9)]
 
-    img_nr = 11
-    wall_deg = 3
-    # 2 - [2, 2, 1, 0, 0, 2]
-    # 3 - [3, 3, 3, 3, 3, 3]
-    tile_colors_1 = detect_wall(f'photos/{img_nr}/image0.jpeg', wall_deg)
-    tile_colors_2 = detect_wall(f'photos/{img_nr}/image1.jpeg', wall_deg)
-    tile_colors_3 = detect_wall(f'photos/{img_nr}/image2.jpeg', wall_deg)
-    tile_colors_4 = detect_wall(f'photos/{img_nr}/image3.jpeg', wall_deg)
-    tile_colors_5 = detect_wall(f'photos/{img_nr}/image4.jpeg', wall_deg)
-    tile_colors_6 = detect_wall(f'photos/{img_nr}/image5.jpeg', wall_deg)
+    # 10 -> 0
+    # 12, 6, 13 -> 1
+    # 3, 2 -> 2
+    # 5, 7, 9 -> 3
+    # 11 -> 4
+    # 4 -> 5
+
+    img_nr = 7
+    wall_deg_list = [0 for i in range(6)]
+    if img_nr == 2:
+        wall_deg_list = [2, 2, 1, 0, 0, 2]
+    elif img_nr == 3:
+        wall_deg_list = [3, 3, 3, 3, 3, 3]
+    elif img_nr == 4:
+        wall_deg_list = [3, 3, 3, 3, 3, 0]
+    elif img_nr == 5:
+        wall_deg_list = [3, 3, 3, 3, 3, 0]
+    elif img_nr == 6:
+        wall_deg_list = [3, 3, 3, 3, 3, 0]
+    elif img_nr == 7:
+        wall_deg_list = [3, 3, 3, 3, 3, 0]
+    elif img_nr == 8:
+        wall_deg_list = [3, 3, 3, 3, 3, 0]
+    elif img_nr == 9:
+        wall_deg_list = [3, 3, 3, 3, 3, 0]
+    elif img_nr == 10:
+        wall_deg_list = [3, 3, 3, 3, 3, 0]
+    elif img_nr == 11:
+        wall_deg_list = [3, 3, 3, 3, 3, 0]
+    elif img_nr == 12:
+        wall_deg_list = [3, 3, 3, 3, 3, 0]
+    elif img_nr == 13:
+        wall_deg_list = [3, 3, 3, 3, 3, 0]
+
+    tile_colors_1 = detect_wall(f'photos/{img_nr}/image0.jpeg', wall_deg_list[0])
+    tile_colors_2 = detect_wall(f'photos/{img_nr}/image1.jpeg', wall_deg_list[1])
+    tile_colors_3 = detect_wall(f'photos/{img_nr}/image2.jpeg', wall_deg_list[2])
+    tile_colors_4 = detect_wall(f'photos/{img_nr}/image3.jpeg', wall_deg_list[3])
+    tile_colors_5 = detect_wall(f'photos/{img_nr}/image4.jpeg', wall_deg_list[4])
+    tile_colors_6 = detect_wall(f'photos/{img_nr}/image5.jpeg', wall_deg_list[5])
+
+    mid_colors = np.array([tile_colors_1[4], tile_colors_2[4], tile_colors_3[4], tile_colors_4[4],
+                  tile_colors_5[4], tile_colors_6[4]])
+
+    tiles_list = np.array([tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6])
+    # print(tiles_list)
+    tiles_list = rotate_to_white_top(tiles_list, mid_colors)
+    tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tiles_list
 
     tiles_up = [RubikTile(tile_colors_1[i], WallName.UP, i) for i in range(9)]
     tiles_front = [RubikTile(tile_colors_2[i], WallName.FRONT, i) for i in range(9)]
@@ -122,22 +248,23 @@ def main():
     tiles_left = [RubikTile(tile_colors_5[i], WallName.LEFT, i) for i in range(9)]
     tiles_down = [RubikTile(tile_colors_6[i], WallName.DOWN, i) for i in range(9)]
     tiles_list = np.array([tiles_up, tiles_front, tiles_right, tiles_back, tiles_left, tiles_down])
+    # for wall in tiles_list:
+    #     for tile in wall:
+    #         print(tile.color)
 
     # tiles_list = np.array([white_tiles, green_tiles, red_tiles, blue_tiles, orange_tiles, yellow_tiles])
     rb_cube = RubikCube(tiles_list)
 
     # rb_cube = convert_from_kociemba('DRLUUBFBRBLURRLRUBLRDDFDLFUFUFFDBRDUBRUFLLFDDBFLUBLRBD')
-    rb_screen.draw_cube(rb_cube)
-    rb_screen.show()
-    cv2.waitKey(100000)
+    # rb_screen.draw_cube(rb_cube)
+    # rb_screen.show()
+    # cv2.waitKey(500000)
 
-    # cube_kociemba = convert_to_kociemba(rb_cube)
-    # print(cube_kociemba)
-    #
-    # moves = kociemba.solve(cube_kociemba)
-    # print(moves)
-    #
-    # moves_sequence(rb_cube, rb_screen, moves, 500)
+    cube_kociemba = convert_to_kociemba(rb_cube)
+
+    moves = kociemba.solve(cube_kociemba)
+
+    moves_sequence(rb_cube, rb_screen, moves, 100)
 
 
 if __name__ == "__main__":

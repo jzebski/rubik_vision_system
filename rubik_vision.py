@@ -865,7 +865,7 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
         square_approxs_all = []
         group_all = []
         for group in grouped_squares:
-            if (3 <= len(group) <= 22 and group[-1][1] > 0.2 * im_size) or repeat_num > 10:
+            if (2 <= len(group) <= 22 and group[-1][1] > 0.2 * im_size) or repeat_num > 10:
                 if len(group) <= 22 and group[0][1] < im_size:
                     group_all.extend(group)
                 group_found = True
@@ -1029,7 +1029,7 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
     return tile_colors
 
 
-img_nr = 11
+img_nr = 4
 # tc = detect_wall(f'photos/{img_nr}/image0.jpeg', 3, print_logs=True)
 # tc = detect_wall(f'photos/{img_nr}/image1.jpeg', 3, print_logs=True)
 # tc = detect_wall(f'photos/{img_nr}/image2.jpeg', 3, print_logs=True)
