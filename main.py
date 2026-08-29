@@ -7,6 +7,7 @@ from rubik_cube import RubikCube
 from tile_color import TileColor
 from wall_name import WallName
 from copy import deepcopy
+import moves_rtde
 import kociemba
 import time
 
@@ -183,6 +184,45 @@ def convert_from_kociemba(cube_koc):
     return RubikCube(cube_tiles)
 
 
+def robot_move(move_str):
+    if move_str == "U":
+        moves_rtde.U()
+    elif move_str == "U'":
+        moves_rtde.U_prim()
+    elif move_str == "U2":
+        moves_rtde.U2()
+    elif move_str == "F":
+        moves_rtde.F()
+    elif move_str == "F'":
+        moves_rtde.F_prim()
+    elif move_str == "F2":
+        moves_rtde.F2()
+    elif move_str == "R":
+        moves_rtde.R()
+    elif move_str == "R'":
+        moves_rtde.R_prim()
+    elif move_str == "R2":
+        moves_rtde.R2()
+    elif move_str == "B":
+        moves_rtde.B()
+    elif move_str == "B'":
+        moves_rtde.B_prim()
+    elif move_str == "B2":
+        moves_rtde.B2()
+    elif move_str == "L":
+        moves_rtde.L()
+    elif move_str == "L'":
+        moves_rtde.L_prim()
+    elif move_str == "L2":
+        moves_rtde.L2()
+    elif move_str == "D":
+        moves_rtde.D()
+    elif move_str == "D'":
+        moves_rtde.D_prim()
+    elif move_str == "D2":
+        moves_rtde.D2()
+
+
 def main():
     tile_size = 50
     rb_screen = RubikScreen(tile_size)
@@ -255,6 +295,7 @@ def main():
         if not ret:
             break
         time_lapse = time.time() - scan_time
+        err = False
         if time_lapse >= time_interval:
             temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
             cv2.imwrite(temp_file_name, frame)
@@ -267,6 +308,7 @@ def main():
                 walls_scanned += 1
                 scan_time = time.time()
             except Exception as e:
+                err = True
                 print(f"Błąd analizy: {e}\n")
         else:
             cv2.putText(frame, f"Skan za: {round(time_interval - time_lapse, 1)}s (Zeskanowano {walls_scanned}/6)",
@@ -312,6 +354,12 @@ def main():
     cv2.waitKey(3000)
 
     print(f"Lista ruchów: \n {moves}")
+
+    # ------------- UR3 MOVES ---------------
+
+    moves = moves.split()
+    for mv in moves:
+        robot_move(mv)
 
 
 if __name__ == "__main__":
