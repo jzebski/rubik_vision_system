@@ -1,10 +1,21 @@
-ROBOT_IP = "192.168.1.100"
+import rtde_control
+import rtde_receive
+import socket
 
-POS_HOME = [0.2, -0.4, 0.4, 3.14, 0.0, 0.0]
-POS_ABOVE_CUBE = [0.3, -0.3, 0.2, 3.14, 0.0, 0.0]
+from main import open_gripper_rdk, close_gripper_rdk
+
+ROBOT_IP = "172.17.0.2"
+
+# HOME_XYZ = [131, 328, 192.5]
+# CUBE_XYZ = [131, 328, 58]
+# TURN_XYZ = [-131, 328, 88]
+POS_HOME = [1.5708, -1.7453, -1.0472, -1.9199, 1.5708, 0]
 
 POS_GRIP_TOP = [0.3, -0.3, 0.1, 3.14, 0.0, 0.0]
-POS_GRAB_TOP_IN = [0, 0, 0, 0, 0, 0]
+
+POS_CUBE = [0.131, 0.328, 0.068]
+POS_GRAB_TOP_BEFORE = [-0.131, 0.328, 0.1925, 2.2214, -2.2214, 0]
+POS_GRAB_TOP = [-0.131, 0.328, 0.088, 2.2214, -2.2214, 0]
 POS_GRAB_FRONT_IN = [0, 0, 0, 0, 0, 0]
 POS_GRAB_RIGHT_IN = [0, 0, 0, 0, 0, 0]
 POS_GRAB_LEFT_IN = [0, 0, 0, 0, 0, 0]
@@ -13,30 +24,48 @@ POS_GRAB_BACK_IN = [0, 0, 0, 0, 0, 0]
 VELOCITY = 0.5
 ACCELERATION = 0.3
 
-
-def close_gripper(*args):
-    pass
-
-
-def open_gripper(*args):
-    pass
+rtde_c = rtde_control.RTDEControlInterface(ROBOT_IP)
+rtde_r = rtde_receive.RTDEReceiveInterface(ROBOT_IP)
 
 
-def U(speed=VELOCITY, acceleration=ACCELERATION):
-    rtde_c.moveJ(POS_ABOVE_CUBE)
-    rtde_c.moveL(POS_GRIP_TOP)
-    close_gripper()
+def open_gripper(rdk):
 
-    curr_joints = rtde_c.getActualQ()
-    curr_joints[5] += 1.5708    # +90 stopni w radianach
+    open_gripper_rdk(rdk)
+
+
+def close_gripper(rdk):
+    close_gripper_rdk(rdk)
+
+
+def go_home(speed=VELOCITY, acceleration=ACCELERATION):
+    rtde_c.moveJ(POS_HOME, speed, acceleration)
+
+
+def U(cube_away, speed=VELOCITY, acceleration=ACCELERATION):
+    # rtde_c.moveJ(POS_ABOVE_CUBE)
+    # rtde_c.moveL(POS_GRIP_TOP)
+    # close_gripper()
+
+    if cube_away:
+        rtde_c.moveL(POS_GRAB_TOP_BEFORE, speed, acceleration)
+        rtde_c.moveL(POS_GRAB_TOP, speed, acceleration)
+    else:
+        rtde_c.moveJ(POS_HOME, speed, acceleration)
+        rtde_c.moveL(POS_CUBE, speed, acceleration)
+
+    curr_joints = rtde_r.getActualQ()
+
+    curr_joints[5] += 1.5708
     rtde_c.moveJ(curr_joints, speed, acceleration)
-
-    open_gripper()
-    rtde_c.moveL(POS_ABOVE_CUBE)
+    # tcp_pose = rtde_r.getActualTCPPose()
+    # print("tcp_pose: ", tcp_pose)
+    #
+    # open_gripper()
+    # rtde_c.moveL(POS_ABOVE_CUBE)
 
 
 def U_prim(speed=VELOCITY, acceleration=ACCELERATION):
-    rtde_c.moveJ(POS_ABOVE_CUBE)
+    rtde_c.moveJ(POS_HOME)
     rtde_c.moveL(POS_GRIP_TOP)
     close_gripper()
 
