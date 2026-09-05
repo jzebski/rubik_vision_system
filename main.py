@@ -13,8 +13,6 @@ import threading
 import kociemba
 import time
 
-from robodk.robolink import Robolink, ITEM_TYPE_ROBOT
-
 from rubik_vision import detect_wall, rotate_wall
 
 
@@ -188,26 +186,9 @@ def convert_from_kociemba(cube_koc):
     return RubikCube(cube_tiles)
 
 
-RDK = Robolink()
-robot_rdk = RDK.Item('UR3e', ITEM_TYPE_ROBOT)
-
-
-def update_robodk_position():
-    while True:
-        try:
-            act_q_rad = moves_rtde.rtde_r.getActualQ()
-            act_q_deg = [math.degrees(angle) for angle in act_q_rad]
-
-            robot_rdk.setJoints(act_q_deg)
-            time.sleep(0.02)
-        except Exception as e:
-            print("Błąd aktualizacji pozycji:", e)
-            break
-
-
-def robot_move(move_str, cube_away):
+def robot_move(move_str, supervisor, motors, cube):
     if move_str == "U":
-        moves_rtde.U(cube_away)
+        moves_rtde.U(supervisor, motors, cube)
     elif move_str == "U'":
         moves_rtde.U_prim()
     elif move_str == "U2":
@@ -243,105 +224,130 @@ def robot_move(move_str, cube_away):
     elif move_str == "D2":
         moves_rtde.D2()
 
+import sys
+import os
+os.environ['WEBOTS_HOME'] = '/home/jakub/Webots/webots'
+webots_python_path = os.path.expanduser('/home/jakub/Webots/webots/lib/controller/python')
+if webots_python_path not in sys.path:
+    sys.path.append(webots_python_path)
 
-from robodk.robolink import *  # Interfejs API RoboDK
-from robodk.robomath import *  # Operacje macierzowe i matematyczne
-
-
-def generate_stand(rdk, x, y, z, dx, dy, dz):
-    hx, hy, hz = dx / 2.0, dy / 2.0, dz / 2.0
-    v = [
-        [-hx, -hy, -hz],
-        [hx, -hy, -hz],
-        [hx, hy, -hz],
-        [-hx, hy, -hz],  # dolna podstawa
-        [-hx, -hy, hz],
-        [hx, -hy, hz],
-        [hx, hy, hz],
-        [-hx, hy, hz],  # górna podstawa
-    ]
-
-    triangles = \
-        [v[0], v[2], v[1], v[0], v[3], v[2],    # Dół
-         v[4], v[5], v[6], v[4], v[6], v[7],    # Góra
-         v[0], v[1], v[5], v[0], v[5], v[4],    # Przód
-         v[2], v[3], v[7], v[2], v[7], v[6],    # Tył
-         v[0], v[4], v[7], v[0], v[7], v[3],    # Lewo
-         v[1], v[2], v[6], v[1], v[6], v[5],    # Prawo
-    ]
-
-    points_mat = Mat(triangles).tr()
-    stand_shape = rdk.AddShape(points_mat)
-    stand_shape.setName("Podstawka_do_kostki")
-
-    stand_shape.setPose(transl(x, y, z + 25.0))
-    stand_shape.setColor([0.2, 0.2, 0.2, 1.0])
-
-    return stand_shape
+from controller import Supervisor, Motor
 
 
-def generate_cube(rdk, size=50.0, x=0, y=0, z=0, rx=0, ry=0, rz=0):
-    old_cube = rdk.Item('Kostka', ITEM_TYPE_FRAME)
-    if old_cube.Valid():
-        old_cube.Delete()
+def generate_cube(supervisor, size=0.056, x=-0.131, y=0.328, z=0.088):
+    old_cube = supervisor.getFromDef('KOSTKA')
+    if old_cube is not None:
+        old_cube.remove()
 
-    rdk.Render(False)
+    s = size / 2.0
+    cube_node_string = f"""
+    DEF KOSTKA Solid {{
+      translation {x} {y} {z}
+      children [
+        # Dół (-Z) - Żółty
+        Transform {{ translation 0 0 {-s} children [ Shape {{ appearance Appearance {{ material Material {{ diffuseColor 1 1 0 }} }} geometry Box {{ size {size} {size} 0.001 }} }} ] }}
+        # Góra (+Z) - Biały
+        Transform {{ translation 0 0 {s} children [ Shape {{ appearance Appearance {{ material Material {{ diffuseColor 1 1 1 }} }} geometry Box {{ size {size} {size} 0.001 }} }} ] }}
+        # Tył (-Y) - Niebieski
+        Transform {{ translation 0 {-s} 0 children [ Shape {{ appearance Appearance {{ material Material {{ diffuseColor 0 0.2 1 }} }} geometry Box {{ size {size} 0.001 {size} }} }} ] }}
+        # Przód (+Y) - Zielony
+        Transform {{ translation 0 {s} 0 children [ Shape {{ appearance Appearance {{ material Material {{ diffuseColor 0 0.8 0 }} }} geometry Box {{ size {size} 0.001 {size} }} }} ] }}
+        # Lewo (-X) - Pomarańczowy
+        Transform {{ translation {-s} 0 0 children [ Shape {{ appearance Appearance {{ material Material {{ diffuseColor 1 0.5 0 }} }} geometry Box {{ size 0.001 {size} {size} }} }} ] }}
+        # Prawo (+X) - Czerwony
+        Transform {{ translation {s} 0 0 children [ Shape {{ appearance Appearance {{ material Material {{ diffuseColor 1 0 0 }} }} geometry Box {{ size 0.001 {size} {size} }} }} ] }}
+      ]
+      boundingObject Box {{ size {size * 0.99} {size * 0.99} {size * 0.99} }}
+      physics Physics {{
+        density -1
+        mass 0.1
+      }}
+    }}
+    """
+    root = supervisor.getRoot()
+    root_children_field = root.getField('children')
+    root_children_field.importMFNodeFromString(-1, cube_node_string)
 
-    cube_frame = rdk.AddFrame('Kostka')
-    start_pose = transl(x, y, z) * rotx(math.radians(rx)) * roty(math.radians(ry)) * rotz(math.radians(rz))
-    cube_frame.setPose(start_pose)
-
-    s = float(size) / 2.0
-    v = [
-        [-s, -s, -s], [s, -s, -s], [s, s, -s], [-s, s, -s],  # Dół (-Z)
-        [-s, -s, s], [s, -s, s], [s, s, s], [-s, s, s]  # Góra (+Z)
-    ]
-
-    faces = [
-        ([v[0], v[2], v[1], v[0], v[3], v[2]], 'Dół', [1.0, 1.0, 0.0, 1.0]),  # Żółty
-        ([v[4], v[5], v[6], v[4], v[6], v[7]], 'Góra', [1.0, 1.0, 1.0, 1.0]),  # Biały
-        ([v[0], v[1], v[5], v[0], v[5], v[4]], 'Tył', [0.0, 0.2, 1.0, 1.0]),  # Niebieski
-        ([v[2], v[3], v[7], v[2], v[7], v[6]], 'Przód', [0.0, 0.8, 0.0, 1.0]),  # Zielony
-        ([v[0], v[4], v[7], v[0], v[7], v[3]], 'Lewo', [1.0, 0.5, 0.0, 1.0]),  # Pomarańczowy
-        ([v[1], v[2], v[6], v[1], v[6], v[5]], 'Prawo', [1.0, 0.0, 0.0, 1.0])  # Czerwony
-    ]
-
-    for triangles, name, color in faces:
-        face_item = rdk.AddShape(triangles)
-        face_item.setName(f'Sciana_{name}')
-
-        face_item.setParent(cube_frame)
-        face_item.setPose(transl(0, 0, 0))
-
-        face_item.setColor(color)
-        face_item.setVisible(True)
-
-    rdk.Render(True)
-    return cube_frame
+    return supervisor.getFromDef('KOSTKA')
 
 
-def attach_cube(cube_frame, gripper):
-    cube_frame.setParentStatic(gripper)
+def generate_table(supervisor, name, x=-0.131, y=0.328, z=0.0, dx=0.5, dy=0.5, dz=0.03):
+    old_table = supervisor.getFromDef(name)
+    if old_table is not None:
+        old_table.remove()
+
+    table_node_string = f"""
+    DEF {name} Solid {{
+      translation {x} {y} {z}
+      children [
+        Shape {{
+          appearance Appearance {{
+            material Material {{ diffuseColor 0.3 0.3 0.3 }}
+          }}
+          geometry Box {{ size {dx} {dy} {dz} }}
+        }}
+      ]
+      boundingObject Box {{ size {dx} {dy} {dz} }}
+    }}
+    """
+    root = supervisor.getRoot()
+    root.getField('children').importMFNodeFromString(-1, table_node_string)
 
 
-def detach_cube(rdk, cube_frame):
-    station = rdk.Item('', ITEM_TYPE_STATION)
-    cube_frame.setParentStatic(station)
+def create_gripper(supervisor):
+    ur3e_node = supervisor.getSelf()
+    if ur3e_node is None:
+        return
+
+    tool_slot = ur3e_node.getField('toolSlot')
+    if tool_slot.getCount() > 0:
+        return
+
+    gripper_vrml = "Robotiq2f85Gripper { }"
+    tool_slot.importMFNodeFromString(-1, gripper_vrml)
 
 
-def open_gripper_rdk(rdk, opening_mm=85.0):
-    gripper_mech = rdk.Item('Chwytak_mech')
-    if gripper_mech.Valid():
-        gripper_mech.setJoints([float(opening_mm)])
-        rdk.Render()
+def wait_steps(supervisor, steps_count=30, time_step=16):
+    for _ in range(steps_count):
+        if supervisor.step(time_step) == -1:
+            break
 
 
-def close_gripper_rdk(rdk, closing_mm=56.0):
-    gripper_mech = rdk.Item('Chwytak_mech')
-    if gripper_mech.Valid():
-        gripper_mech.setJoints([float(closing_mm)])
-        rdk.Render()
+def set_cube_physics(supervisor, cube_node, en=True):
+    phys_f = cube_node.getField('physics')
+    if not en:
+        if phys_f.getSFNode() is not None:
+            phys_f.removeSF()
+    else:
+        if phys_f.getSFNode() is None:
+            phys_f.importSFNodeFromString('''
+            Physics {
+              density -1
+              mass 0.1
+            }
+            ''')
+            cube_node.resetPhysics()
 
+
+def open_gripper_wb(supervisor, position):
+    gripper_motor = supervisor.getDevice('ROBOTIQ 2F-85 Gripper::left finger joint')
+    if gripper_motor is not None:
+        gripper_motor.setPosition(position)
+        vacuum = supervisor.getDevice('vacuum gripper')
+        vacuum.turnOff()
+    wait_steps(supervisor, steps_count=30)
+
+
+def close_gripper_wb(supervisor, position):
+    gripper_motor = supervisor.getDevice('ROBOTIQ 2F-85 Gripper::left finger joint')
+    if gripper_motor is not None:
+        gripper_motor.setPosition(position)
+        vacuum = supervisor.getDevice('vacuum gripper')
+        vacuum.turnOn()
+    wait_steps(supervisor, steps_count=30)
+
+
+import time
 
 
 def main():
@@ -479,31 +485,58 @@ def main():
 
     # ------------- UR3 MOVES ---------------
 
-    robodk_thread = threading.Thread(target=update_robodk_position, daemon=True)
-    robodk_thread.start()
+    supervisor = Supervisor()
+    time_step = int(supervisor.getBasicTimeStep())
+
+    JOINT_NAMES = [
+        'shoulder_pan_joint', 'shoulder_lift_joint', 'elbow_joint',
+        'wrist_1_joint', 'wrist_2_joint', 'wrist_3_joint'
+    ]
+    motors = [supervisor.getDevice(name) for name in JOINT_NAMES]
+
+    def sync_webots_with_rtde():
+        while True:
+            try:
+                act_q_rad = moves_rtde.rtde_r.getActualQ()
+
+                for motor, angle in zip(motors, act_q_rad):
+                    if motor is not None:
+                        # motor.setVelocity(motor.getMaxVelocity())
+                        # motor.setAvailableTorque(motor.getMaxTorque())
+                        motor.setPosition(angle)
+
+                time.sleep(0.001)
+            except Exception as e:
+                pass
 
     # stand_1 = generate_stand(RDK, x=0, y=328, z=-10, dx=1000, dy=160, dz=30)
     # stand_2 = generate_stand(RDK, x=0, y=272, z=20, dx=1000, dy=50, dz=30)
     # stand_3 = generate_stand(RDK, x=0, y=384, z=20, dx=1000, dy=50, dz=30)
     # stand_4 = generate_stand(RDK, x=331, y=328, z=20, dx=338, dy=62, dz=30)
     # stand_5 = generate_stand(RDK, x=-200, y=328, z=20, dx=600, dy=62, dz=30)
-    cube = generate_cube(RDK, size=56.0, x=-131, y=328, z=88)
-    gripper = RDK.Item('Chwytak', ITEM_TYPE_FRAME)
+    cube = generate_cube(supervisor, size=0.056, x=-0.131, y=0.328, z=0.09)
+    generate_table(supervisor, 'PLANSZA_1', x=0, y=0.328, z=0.015, dx=1, dy=0.16, dz=0.03)
+    generate_table(supervisor, 'PLANSZA_2', x=0, y=0.272, z=0.044, dx=1, dy=0.05, dz=0.028)
+    generate_table(supervisor, 'PLANSZA_3', x=0, y=0.384, z=0.044, dx=1, dy=0.05, dz=0.028)
+    generate_table(supervisor, 'PLANSZA_4', x=0.331, y=0.328, z=0.044, dx=0.338, dy=0.062, dz=0.028)
+    generate_table(supervisor, 'PLANSZA_5', x=-0.2, y=0.328, z=0.044, dx=0.6, dy=0.062, dz=0.028)
+    # generate_table(supervisor, 'jd', x=-0.131, y=-0.437524, z=0.125, dx=0.05, dy=0.05, dz=0.25)
+    create_gripper(supervisor)
 
-    # attach_cube(cube, gripper)
-    # detach_cube(RDK, cube)
+    moves_rtde.go_home(supervisor, motors)
 
-    detach_cube(RDK, cube)
-    moves_rtde.go_home()
+    moves_rtde.open_gripper(supervisor)
 
-    cube_away = True
     moves = "U"
     moves = moves.split()
     for mv in moves:
-        robot_move(mv, cube_away)
+        robot_move(mv, supervisor, motors, cube)
         act_rad = moves_rtde.rtde_r.getActualQ()
         print(f"Wykonano ruch: {mv}. Aktualna pozycja robota: {act_rad}\n")
 
+    while supervisor.step(time_step) != -1:
+        moves_rtde.sync_step(supervisor, motors, time_step)
+        pass
 
 if __name__ == "__main__":
     main()
