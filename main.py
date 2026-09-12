@@ -190,7 +190,7 @@ def convert_from_kociemba(cube_koc):
     return RubikCube(cube_tiles)
 
 
-def robot_move_wb(move_str, supervisor, motors, cube):
+def robot_move_wb(move_str, supervisor, motors, cube, joint_mode):
     if move_str == "U":
         moves_rtde_wb.U(supervisor, motors, cube)
     elif move_str == "U'":
@@ -266,6 +266,69 @@ def robot_move(move_str):
         moves_rtde.D_prim()
     elif move_str == "D2":
         moves_rtde.D2()
+
+
+def cube_colors(start_colors, move):
+    colors = [None for _ in range(6) ]
+    final_colors = [None for _ in range(6)]
+    if 'U' in move:
+        final_colors = start_colors.copy()
+    else:
+        if 'B' in move:
+            colors = start_colors.copy()
+        elif 'L' in move:
+            colors[0] = start_colors[0]
+            colors[1] = start_colors[2]
+            colors[2] = start_colors[3]
+            colors[3] = start_colors[4]
+            colors[4] = start_colors[1]
+            colors[5] = start_colors[5]
+        elif 'R' in move:
+            colors[0] = start_colors[0]
+            colors[1] = start_colors[4]
+            colors[2] = start_colors[1]
+            colors[3] = start_colors[2]
+            colors[4] = start_colors[3]
+            colors[5] = start_colors[5]
+        elif 'F' in move:
+            colors[0] = start_colors[0]
+            colors[1] = start_colors[3]
+            colors[2] = start_colors[4]
+            colors[3] = start_colors[1]
+            colors[4] = start_colors[2]
+            colors[5] = start_colors[5]
+        elif 'D' in move:
+            colors[0] = start_colors[3]
+            colors[1] = start_colors[0]
+            colors[2] = start_colors[2]
+            colors[3] = start_colors[5]
+            colors[4] = start_colors[4]
+            colors[5] = start_colors[1]
+
+        final_colors[0] = colors[3]
+        final_colors[1] = colors[0]
+        final_colors[2] = colors[2]
+        final_colors[3] = colors[5]
+        final_colors[4] = colors[4]
+        final_colors[5] = colors[1]
+
+    return final_colors
+
+
+def decide_move_based_on_act_cube_rotation(cb_colors, mv):
+    mv_first_char = mv[0]
+    if len(mv) > 1:
+        mv_second_char = mv[1]
+    else:
+        mv_second_char = ''
+    cb_colors = np.array(cb_colors)
+    color_map = {"U": TileColor.WHITE, "F": TileColor.GREEN, "R": TileColor.RED, "B": TileColor.BLUE, "L": TileColor.ORANGE, "D": TileColor.YELLOW}
+    color_enum = {i : key for i, key in enumerate(color_map.keys())}
+
+    next_top_pos = np.where(cb_colors == color_map[mv_first_char])[0][0]
+    print(cb_colors)
+    print(next_top_pos)
+    return color_enum[next_top_pos] + mv_second_char
 
 
 def main():
@@ -421,7 +484,7 @@ def main():
         moves_rtde_wb.go_home(supervisor, motors)
         moves_rtde_wb.open_gripper(supervisor)
 
-        cube = generate_cube(supervisor, size=0.056, x=-0.131, y=0.328, z=0.09)
+        cube = generate_cube(supervisor, size=0.056, x=-0.25, y=0.328, z=0.09)
         generate_table(supervisor, 'PLANSZA_1', x=0, y=0.328, z=0.015, dx=1, dy=0.16, dz=0.03)
         generate_table(supervisor, 'PLANSZA_2', x=0, y=0.272, z=0.044, dx=1, dy=0.05, dz=0.028)
         generate_table(supervisor, 'PLANSZA_3', x=0, y=0.384, z=0.044, dx=1, dy=0.05, dz=0.028)
@@ -433,11 +496,14 @@ def main():
         # print(rtde_r.getActualTCPPose())
         moves_rtde.open_gripper()
 
-    moves = "F"
+    colors = [TileColor.WHITE, TileColor.GREEN, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.YELLOW]
+    joint_mode = False
+    moves = "D2 R L'"
     moves = moves.split()
-    for mv in moves:
+    mv = moves[0]
+    for i in range(len(moves)):
         if sim:
-            robot_move_wb(mv, supervisor, motors, cube)
+            robot_move_wb(mv, supervisor, motors, cube, joint_mode)
             act_rad = moves_rtde_wb.rtde_r.getActualQ()
             act_tcp = moves_rtde.rtde_r.getActualTCPPose()
         else:
@@ -445,7 +511,12 @@ def main():
             act_rad = moves_rtde.rtde_r.getActualQ()
             act_tcp = moves_rtde.rtde_r.getActualTCPPose()
 
-        print(f"Wykonano ruch: {mv}. Aktualna pozycja robota: {act_tcp}\n")
+        colors = cube_colors(colors, mv)
+        print("\nAktualna lista kolorów: ", colors)
+
+        print(f"\nWykonano ruch: {mv}\nAktualna pozycja TCP : {act_tcp}\nAktualne kąty jointów (rad): {act_rad}")
+        next_mv = moves[i + 1]
+        mv = decide_move_based_on_act_cube_rotation(colors, next_mv)
 
     if sim:
         while supervisor.step(time_step) != -1:

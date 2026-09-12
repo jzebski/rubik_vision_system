@@ -31,6 +31,7 @@ def generate_cube(supervisor, size=0.056, x=-0.131, y=0.328, z=0.088):
         # Prawo (+X) - Czerwony
         Transform {{ translation {s} 0 0 children [ Shape {{ appearance Appearance {{ material Material {{ diffuseColor 1 0 0 }} }} geometry Box {{ size 0.001 {size} {size} }} }} ] }}
       ]
+      contactMaterial "object"
       boundingObject Box {{ size {size * 0.99} {size * 0.99} {size * 0.99} }}
       physics Physics {{
         density -1
