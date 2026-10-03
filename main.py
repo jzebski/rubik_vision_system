@@ -192,80 +192,80 @@ def convert_from_kociemba(cube_koc):
 
 def robot_move_wb(move_str, supervisor, motors, cube, joint_mode):
     if move_str == "U":
-        moves_rtde_wb.U(supervisor, motors, cube)
+        moves_rtde_wb.U(supervisor, motors, cube, joint_mode)
     elif move_str == "U'":
-        moves_rtde_wb.U_prim(supervisor, motors, cube)
+        moves_rtde_wb.U_prim(supervisor, motors, cube, joint_mode)
     elif move_str == "U2":
-        moves_rtde_wb.U2(supervisor, motors, cube)
+        moves_rtde_wb.U2(supervisor, motors, cube, joint_mode)
     elif move_str == "F":
-        moves_rtde_wb.F(supervisor, motors, cube)
+        moves_rtde_wb.F(supervisor, motors, cube, joint_mode)
     elif move_str == "F'":
-        moves_rtde_wb.F_prim(supervisor, motors, cube)
+        moves_rtde_wb.F_prim(supervisor, motors, cube, joint_mode)
     elif move_str == "F2":
-        moves_rtde_wb.F2(supervisor, motors, cube)
+        moves_rtde_wb.F2(supervisor, motors, cube, joint_mode)
     elif move_str == "R":
-        moves_rtde_wb.R(supervisor, motors, cube)
+        moves_rtde_wb.R(supervisor, motors, cube, joint_mode)
     elif move_str == "R'":
-        moves_rtde_wb.R_prim(supervisor, motors, cube)
+        moves_rtde_wb.R_prim(supervisor, motors, cube, joint_mode)
     elif move_str == "R2":
-        moves_rtde_wb.R2(supervisor, motors, cube)
+        moves_rtde_wb.R2(supervisor, motors, cube, joint_mode)
     elif move_str == "B":
-        moves_rtde_wb.B(supervisor, motors, cube)
+        moves_rtde_wb.B(supervisor, motors, cube, joint_mode)
     elif move_str == "B'":
-        moves_rtde_wb.B_prim(supervisor, motors, cube)
+        moves_rtde_wb.B_prim(supervisor, motors, cube, joint_mode)
     elif move_str == "B2":
-        moves_rtde_wb.B2(supervisor, motors, cube)
+        moves_rtde_wb.B2(supervisor, motors, cube, joint_mode)
     elif move_str == "L":
-        moves_rtde_wb.L(supervisor, motors, cube)
+        moves_rtde_wb.L(supervisor, motors, cube, joint_mode)
     elif move_str == "L'":
-        moves_rtde_wb.L_prim(supervisor, motors, cube)
+        moves_rtde_wb.L_prim(supervisor, motors, cube, joint_mode)
     elif move_str == "L2":
-        moves_rtde_wb.L2(supervisor, motors, cube)
+        moves_rtde_wb.L2(supervisor, motors, cube, joint_mode)
     elif move_str == "D":
-        moves_rtde_wb.D(supervisor, motors, cube)
+        moves_rtde_wb.D(supervisor, motors, cube, joint_mode)
     elif move_str == "D'":
-        moves_rtde_wb.D_prim(supervisor, motors, cube)
+        moves_rtde_wb.D_prim(supervisor, motors, cube, joint_mode)
     elif move_str == "D2":
-        moves_rtde_wb.D2(supervisor, motors, cube)
+        moves_rtde_wb.D2(supervisor, motors, cube, joint_mode)
 
 
-def robot_move(move_str):
+def robot_move(move_str, joint_mode):
     if move_str == "U":
-        moves_rtde.U()
+        moves_rtde.U(joint_mode)
     elif move_str == "U'":
-        moves_rtde.U_prim()
+        moves_rtde.U_prim(joint_mode)
     elif move_str == "U2":
-        moves_rtde.U2()
+        moves_rtde.U2(joint_mode)
     elif move_str == "F":
-        moves_rtde.F()
+        moves_rtde.F(joint_mode)
     elif move_str == "F'":
-        moves_rtde.F_prim()
+        moves_rtde.F_prim(joint_mode)
     elif move_str == "F2":
-        moves_rtde.F2()
+        moves_rtde.F2(joint_mode)
     elif move_str == "R":
-        moves_rtde.R()
+        moves_rtde.R(joint_mode)
     elif move_str == "R'":
-        moves_rtde.R_prim()
+        moves_rtde.R_prim(joint_mode)
     elif move_str == "R2":
-        moves_rtde.R2()
+        moves_rtde.R2(joint_mode)
     elif move_str == "B":
-        moves_rtde.B()
+        moves_rtde.B(joint_mode)
     elif move_str == "B'":
-        moves_rtde.B_prim()
+        moves_rtde.B_prim(joint_mode)
     elif move_str == "B2":
-        moves_rtde.B2()
+        moves_rtde.B2(joint_mode)
     elif move_str == "L":
-        moves_rtde.L()
+        moves_rtde.L(joint_mode)
     elif move_str == "L'":
-        moves_rtde.L_prim()
+        moves_rtde.L_prim(joint_mode)
     elif move_str == "L2":
-        moves_rtde.L2()
+        moves_rtde.L2(joint_mode)
     elif move_str == "D":
-        moves_rtde.D()
+        moves_rtde.D(joint_mode)
     elif move_str == "D'":
-        moves_rtde.D_prim()
+        moves_rtde.D_prim(joint_mode)
     elif move_str == "D2":
-        moves_rtde.D2()
+        moves_rtde.D2(joint_mode)
 
 
 def cube_colors(start_colors, move):
@@ -435,8 +435,7 @@ def main():
     #     [tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6])
     # # print(tiles_list)
     # tiles_list = rotate_to_white_top(tiles_list, mid_colors)
-    # tile_colors_1,detach_cube()
-    # tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tiles_list
+    # tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tiles_list
     #
     # tiles_up = [RubikTile(tile_colors_1[i], WallName.UP, i) for i in range(9)]
     # tiles_front = [RubikTile(tile_colors_2[i], WallName.FRONT, i) for i in range(9)]
@@ -507,7 +506,7 @@ def main():
             act_rad = moves_rtde_wb.rtde_r.getActualQ()
             act_tcp = moves_rtde.rtde_r.getActualTCPPose()
         else:
-            robot_move(mv)
+            robot_move(mv, joint_mode)
             act_rad = moves_rtde.rtde_r.getActualQ()
             act_tcp = moves_rtde.rtde_r.getActualTCPPose()
 

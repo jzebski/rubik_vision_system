@@ -53,113 +53,84 @@ def extract_square(all_nodes):
 #   -> zmienna pomocnicza, do wypisania przebiegu funkcji
 # WYJŚCIA:
 #   -> wynik oceny: True, jeśli czworokąt jest w przybliżeniu kwadratem
-def check_square_and_color(vertices, img_hsv, eps=0.05, print_log=False):
-    first_edge_l = None
-    is_square = True
-    edge_mean = 0
-    edges_list = []
-    if print_log:
-        print("Długości krawędzi kostki:")
-    for i in range(len(vertices)):
-        p0 = vertices[(i-1) % 4]
-        p1 = vertices[i % 4]
-        p2 = vertices[(i+1) % 4]
-
-        v1 = np.array([p0[0] - p1[0], p0[1] - p1[1]])
-        v2 = np.array([p2[0] - p1[0], p2[1] - p1[1]])
-
-        len_v1 = np.linalg.norm(v1)
-        len_v2 = np.linalg.norm(v2)
-
-        if len_v1 > 0 and len_v2 > 0:
-            check_perpendicular = np.dot(v1, v2) / (len_v1 * len_v2)
-
-            if abs(check_perpendicular) > 0.55:
-                if print_log:
-                    print(f"Odrzucono: Kąt przy wierzchołku {i} zbyt odchylony od "
-                          f"90 stopni (cos = {round(check_perpendicular, 3)})")
-                return False
-
-        if first_edge_l is None:
-            first_edge_l = np.sqrt((p2[0] - p1[0])**2 + (p2[1] - p1[1])**2)
-            edge_mean += first_edge_l
-            edges_list.append(first_edge_l)
-            if print_log:
-                print(first_edge_l)
+def check_square_and_color(vertices, img_hsv, eps=0.05, calculations_known=False, basic_conditions=True, prev_calcs=None, print_log=False):
+    if calculations_known:
+        if basic_conditions:
+            if prev_calcs is not None:
+                if len(prev_calcs) == 4:
+                    first_edge = prev_calcs[0]
+                    for ed in prev_calcs[1:]:
+                       if ed >= eps*first_edge:
+                           return False, True
+                    return True, True
         else:
-            edge_l = np.sqrt((p2[0] - p1[0]) ** 2 + (p2[1] - p1[1]) ** 2)
-            edges_list.append(edge_l)
-            edge_mean += edge_l
-            if print_log:
-                print(edge_l)
-            if abs(edge_l - first_edge_l) >= eps*first_edge_l:
-                is_square = False
-                return is_square
-    edge_mean /= 4
-    if edge_mean <= 0.06 * img_hsv.shape[0]:
-        is_square = False
-    if max(edges_list) > 0.3 * min(img_hsv.shape[:1]):
-        is_square = False
-    if print_log:
-        print(f"Średnia długość krawędzi kostki: {round(edge_mean, 2)}")
-    d1 = np.sqrt((vertices[2][0] - vertices[0][0])**2 + (vertices[2][1] - vertices[0][1])**2)
-    d2 = np.sqrt((vertices[3][0] - vertices[1][0])**2 + (vertices[3][1] - vertices[1][1])**2)
-    d = (d1 + d2)/2
-    if print_log:
-        print(f"Długość przekątnej ścianki: {round(d, 2)}")
-    if abs(d - np.sqrt(2 * (edge_mean**2))) >= eps * first_edge_l:
-        is_square = False
-    if max(edges_list) > 2.5 * min(edges_list):
-        is_square = False
-    char_points = char_square_points(vertices)
-    char_points = [[tuple(point) for point in char_points]]
-    c = colors_mean(img_hsv, char_points, 5)
-    h, s, v = c[0]
-    if not (
-            (s < 60 and v > 135) or
-            ((h < 8 or h > 165) and s > 100 and v > 100) or
-            (8 <= h < 25 and s > 100 and v > 100) or
-            (25 <= h < 40 and s > 80 and v > 100) or
-            (40 <= h < 85 and s > 80 and v > 80) or
-            (90 <= h < 130 and s > 100 and v > 80)
-    ):
-        is_square = False
-    return is_square
+            return False, False
+        return False, True
 
+    else:
+        edge_length_diff_list = []
+        first_edge_l = None
+        edge_mean = 0
+        edges_list = []
+        for i in range(len(vertices)):
+            p0 = vertices[(i-1) % 4]
+            p1 = vertices[i % 4]
+            p2 = vertices[(i+1) % 4]
 
-# def find_tiles(vertices):
-#     vertices = list(vertices)
-#     vertices = sorted(vertices, key=lambda l: sum(l))
-#     if vertices[2][0] > vertices[1][0]:
-#         vertices[1], vertices[2] = vertices[2], vertices[1]
-#
-#     tiles = np.zeros((9, 2), dtype=int)
-#     mid1 = half_point(vertices[0], vertices[2])
-#     mid2 = half_point(vertices[1], vertices[3])
-#     mid = [int((mid1[0] + mid2[0])/2), int((mid1[1] + mid2[1])/2)]
-#     tiles[4] = mid
-#
-#     tiles_d = []
-#     for i in range(len(vertices)):
-#         tiles_d.append(two_third_point(mid, vertices[i]))
-#     tiles[0] = tiles_d[0]
-#     tiles[2] = tiles_d[1]
-#     tiles[6] = tiles_d[2]
-#     tiles[8] = tiles_d[3]
-#
-#     edges_s = []
-#     ij = [(0, 1), (0, 2), (1, 3), (2, 3)]
-#     for i, j in ij:
-#         edges_s.append(half_point(vertices[i], vertices[j]))
-#
-#     tiles_s = []
-#     for i in range(len(vertices)):
-#         tiles_s.append(two_third_point(mid, edges_s[i]))
-#     tiles[1] = tiles_s[0]
-#     tiles[3] = tiles_s[1]
-#     tiles[5] = tiles_s[2]
-#     tiles[7] = tiles_s[3]
-#     return tiles
+            v1 = np.array([p0[0] - p1[0], p0[1] - p1[1]])
+            v2 = np.array([p2[0] - p1[0], p2[1] - p1[1]])
+
+            len_v1 = np.linalg.norm(v1)
+            len_v2 = np.linalg.norm(v2)
+
+            if len_v1 > 0 and len_v2 > 0:
+                check_perpendicular = np.dot(v1, v2) / (len_v1 * len_v2)
+                angle_rad_correct = (abs(check_perpendicular) > 0.55)
+
+                if angle_rad_correct:
+                    if print_log:
+                        print(f"Odrzucono: Kąt przy wierzchołku {i} zbyt odchylony od "
+                              f"90 stopni (cos = {round(check_perpendicular, 3)})")
+                    return False, False, None
+
+            if first_edge_l is None:
+                first_edge_l = np.sqrt((p2[0] - p1[0])**2 + (p2[1] - p1[1])**2)
+                edge_length_diff_list.append(first_edge_l)
+                edge_mean += first_edge_l
+                edges_list.append(first_edge_l)
+                if print_log:
+                    print("Długość pierwszej krawędzi: ", first_edge_l)
+            else:
+                edge_l = np.sqrt((p2[0] - p1[0]) ** 2 + (p2[1] - p1[1]) ** 2)
+                edges_list.append(edge_l)
+                edge_mean += edge_l
+                if print_log:
+                    print("Długość krawędzi: ", edge_l)
+
+                edge_length_diff = abs(edge_l - first_edge_l)
+                edge_length_diff_list.append(edge_length_diff)
+
+        edge_mean /= 4
+        edge_too_short = (edge_mean <= 0.06 * img_hsv.shape[0])
+        edge_too_long = (max(edges_list) > 0.3 * min(img_hsv.shape[:1]))
+        longer_shorter_edge_diff = (max(edges_list) > 2.5 * min(edges_list))
+        if edge_too_short or edge_too_long or longer_shorter_edge_diff:
+            return False, False, None
+
+        if print_log:
+            print(f"Średnia długość krawędzi kostki: {round(edge_mean, 2)}")
+
+        char_points = char_square_points(vertices)
+        char_points = [[tuple(point) for point in char_points]]
+        c = colors_mean(img_hsv, char_points, 5)
+        if not is_color_correct(c[0]):
+            return False, False, None
+
+        for el in edge_length_diff_list[1:]:
+            if el >= eps * first_edge_l:
+                return False, True, edge_length_diff_list
+
+        return True, True, edge_length_diff_list
 
 
 # FUNKCJA do obliczania średniej wartości składowej H barw listy pikseli w przestrzeni HSV
@@ -202,11 +173,6 @@ def colors_mean(img, tiles_points, k_size):
             h = sq[:, :, 0]
             s += np.round(np.sum(sq, axis=(0, 1))/(k_size**2)).astype(int)
             hs_list.append(h_mean(h))
-            # for i in range(k_size):
-            #     for j in range(k_size):
-            #         x_img = x - k_size//2 + i
-            #         y_img = y - k_size//2 + j
-            #         img[y_img, x_img] = [0, 0, 0]
         s = s//len(tile)
         hs = h_mean(hs_list)
         s[0] = hs
@@ -312,15 +278,27 @@ def group_contour_perimeters(contours, min_diff):
 #   -> Współrzędne wierzchołków kafelka
 # WYJŚCIA:
 #   -> lista punktów reprezentatywnych (środek kwadratu oraz po 2 punkty leżące na każdej przekątnej)
-def char_square_points(nodes):
+def char_square_points(nodes, only_mid=False):
     s1 = [((nodes[0][0] + nodes[2][0]) / 2), ((nodes[0][1] + nodes[2][1]) / 2)]
     s2 = [((nodes[1][0] + nodes[3][0]) / 2), ((nodes[1][1] + nodes[3][1]) / 2)]
     p0 = [int((s1[0] + s2[0]) / 2), int((s1[1] + s2[1]) / 2)]
+    if only_mid:
+        return p0
     p1 = [int((nodes[0][0] + p0[0]) / 2), int((nodes[0][1] + p0[1])/2)]
     p2 = [int((nodes[1][0] + p0[0]) / 2), int((nodes[1][1] + p0[1])/2)]
     p3 = [int((nodes[2][0] + p0[0]) / 2), int((nodes[2][1] + p0[1])/2)]
     p4 = [int((nodes[3][0] + p0[0]) / 2), int((nodes[3][1] + p0[1])/2)]
     return [p0, p1, p2, p3, p4]
+
+
+def tile_length_approx(nodes):
+    tile_len = 0
+    for i in len(nodes):
+        node1 = nodes[i % 4]
+        node2 = nodes[(i+1) % 4]
+        tile_len += np.linalg.norm(node1 - node2)
+    tile_len /= 4
+    return tile_len
 
 
 # FUNKCJA służąca do wyznaczenia punktów reprezentatywnych kafelka kostki (wersja 2 - nie znamy wierzchołków kwadratu,
@@ -416,10 +394,10 @@ def borders_2_3(dist_arr_classified, dist_arr, min_dist, b3, base_vect, midpoint
     return new_dist_arr_classified
 
 
-def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25, print_logs=False):
+def recover_lost_squares(mid_points, img, im_HSV, edge_length, find_area_k=2.25, print_logs=False):
     if len(mid_points) <= 3:
         print("Za mało punktów")
-        return None, None
+        raise Exception("Zbyt mało wykrytych kafelków do rekonstrukcji")
     mid_array = np.array(mid_points)
     mid_points_idx = sort_by_y(mid_array)
     mid_array = np.array(mid_array[mid_points_idx])
@@ -428,15 +406,6 @@ def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25, print_logs=F
     mid_points = mid_array[mid_points_idx]
     if print_logs:
         print("Środki kafelków (przed rekonstrukcją): ", mid_points)
-
-    # img_5 = img.copy()
-    # for mid in mid_points:
-    #     for m in range(5):
-    #         for n in range(5):
-    #             img_5[mid[1] + n, mid[0] + m] = [0, 0, 0]
-    #
-    # cv2.imshow("Test", img_5)
-    # cv2.waitKey(0)
 
     dist_arr = []
     it = 0
@@ -449,16 +418,19 @@ def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25, print_logs=F
 
     dist_arr = np.array(dist_arr).astype(int)
     if print_logs:
-        print("\nMacierz odległości między środkami kafelków (w px):")
+        print("\nMacierz dystansów między środkami kafelków (w px):")
         print(dist_arr, "\n")
 
     dist_arr_inf = np.where(dist_arr == 0, np.inf, dist_arr)
     while True:
-        min_dist_num = [2, 2, 3, 6, 8, 12, 12, 12, 12, 12]
-        min_num = min_dist_num[len(mid_points) - 4]
+        min_dist_num = [3, 6, 8, 12, 12, 12, 12, 12]
+        min_num = min_dist_num[len(mid_points) - 6]
         dist_sorted = np.sort(dist_arr_inf, axis=None)
         dist_sorted = dist_sorted[::2]
-        min_dist = np.mean(dist_sorted[:min_num])
+        if len(mid_points) >= 6:
+            min_dist = np.mean(dist_sorted[:min_num])
+        else:
+            min_dist = edge_length
         max_dist = int(max(dist_sorted[dist_sorted != np.inf]))
         if max_dist > 3.5 * min_dist:
             longest = np.argwhere(dist_arr == max_dist)
@@ -531,7 +503,7 @@ def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25, print_logs=F
                         new_points.append(p1)
                     if new_p2:
                         new_points.append(p2)
-                elif len(mid_points) < 6 and dist_arr_classified[i, j] == 2 and ((i >= min_ij) or (j >= min_ij)):
+                elif len(mid_points) <= 6 and dist_arr_classified[i, j] == 2 and ((i >= min_ij) or (j >= min_ij)):
                     s = ((mid_points[i] + mid_points[j]) / 2).astype(int)
                     new_s = True
                     for mid in mid_points:
@@ -559,20 +531,21 @@ def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25, print_logs=F
                             mids_in_row = np.array(mids_in_row[sort_by_x(np.array(mids_in_row))])
                             mid_points_sorted.append(mids_in_row)
 
-                        diff_1 = mid_points_sorted[0][1] - mid_points_sorted[0][0]
-                        diff_2 = mid_points_sorted[1][1] - mid_points_sorted[0][1]
-                        diff_3 = mid_points_sorted[1][1] - mid_points_sorted[1][0]
-                        diff_4 = mid_points_sorted[1][0] - mid_points_sorted[0][0]
+                        mid_points_sorted = np.array(mid_points_sorted)
+                        diff_1 = mid_points_sorted[0, 1] - mid_points_sorted[0, 0]
+                        diff_2 = mid_points_sorted[1, 1] - mid_points_sorted[0, 1]
+                        diff_3 = mid_points_sorted[1, 1] - mid_points_sorted[1, 0]
+                        diff_4 = mid_points_sorted[1, 0] - mid_points_sorted[0, 0]
 
                         new_p = [[None, None] for _ in range(4)]
-                        new_p[0][0] = mid_points_sorted[0][0] - diff_1
-                        new_p[0][1] = mid_points_sorted[1][0] - diff_3
-                        new_p[1][0] = mid_points_sorted[0][0] - diff_4
-                        new_p[1][1] = mid_points_sorted[0][1] - diff_2
-                        new_p[2][0] = mid_points_sorted[0][1] + diff_1
-                        new_p[2][1] = mid_points_sorted[1][1] + diff_3
-                        new_p[3][0] = mid_points_sorted[1][0] + diff_4
-                        new_p[3][1] = mid_points_sorted[1][1] + diff_2
+                        new_p[0][0] = mid_points_sorted[0, 0] - diff_1
+                        new_p[0][1] = mid_points_sorted[1, 0] - diff_3
+                        new_p[1][0] = mid_points_sorted[0, 0] - diff_4
+                        new_p[1][1] = mid_points_sorted[0, 1] - diff_2
+                        new_p[2][0] = mid_points_sorted[0, 1] + diff_1
+                        new_p[2][1] = mid_points_sorted[1, 1] + diff_3
+                        new_p[3][0] = mid_points_sorted[1, 0] + diff_4
+                        new_p[3][1] = mid_points_sorted[1, 1] + diff_2
 
                         points_correct = []
                         for points in new_p:
@@ -620,161 +593,160 @@ def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25, print_logs=F
                 # x x x LUB x x o LUB x x x LUB o x x
                 # o o o     x x o     x x x     o x x
 
-                if 1 not in dist_arr_classified:
-                    if print_logs:
-                        print("Znaleziono 6 punktów - kafelki zidentyfikowane w układzie 1.")
-                        print("...")
-                    next_to_tiles = np.argwhere(dist_arr_classified == 0)
-                    first_group = next_to_tiles[np.argwhere(next_to_tiles == 0)[:, 0]]
-                    if len(first_group) == 2:
-                        first_group = np.unique(first_group)
-                        first_group = np.unique(next_to_tiles[np.argwhere(next_to_tiles == max(first_group))[:, 0]])
-                    elif len(first_group) == 4:
-                        first_group = np.unique(first_group)
-                    pairs = np.argwhere(dist_arr_classified == 2)
-                    second_group = []
-                    for el in first_group:
-                        pairs_i = np.argwhere(pairs == el)
-                        pairs_i = pairs_i[pairs_i[:, 1] == 0]
-                        pairs_i = np.setdiff1d(pairs[pairs_i[:, 0]][:, 1], first_group)
-                        second_group.append(pairs_i[0])
-                    second_group = np.array(second_group).astype(int)
-                    s_list = []
-                    for m in range(3):
-                        el1 = mid_points[first_group[m]]
-                        el2 = mid_points[second_group[m]]
-                        s_list.append(half_point(el1, el2))
-                    mid_points = np.vstack((mid_points, s_list))
-                    return mid_points, min_dist
-                elif 4 not in dist_arr_classified:
-                    if print_logs:
-                        print("Znaleziono 6 punktów - kafelki zidentyfikowane w układzie 2. ")
-                        print("...")
-                        print(mid_points)
-                    opposite_tiles = np.argwhere(dist_arr_classified == 2)
-                    opposite_tiles = np.unique(np.sort(opposite_tiles, axis=1), axis=0)
-                    neighbors = np.unique(np.argwhere(dist_arr_classified[opposite_tiles[0, 0], :] == 0))
-                    # print("op: ", opposite_tiles)
-                    # print("ngh: ", neighbors)
-                    first = None
-                    for n in neighbors:
-                        if n in opposite_tiles[1]:
-                            first = n
+                # if 1 not in dist_arr_classified:
+                #     if print_logs:
+                #         print("Znaleziono 6 punktów - kafelki zidentyfikowane w układzie 1.")
+                #         print("...")
+                #     next_to_tiles = np.argwhere(dist_arr_classified == 0)
+                #     first_group = next_to_tiles[np.argwhere(next_to_tiles == 0)[:, 0]]
+                #     if len(first_group) == 2:
+                #         first_group = np.unique(first_group)
+                #         first_group = np.unique(next_to_tiles[np.argwhere(next_to_tiles == max(first_group))[:, 0]])
+                #     elif len(first_group) == 4:
+                #         first_group = np.unique(first_group)
+                #     pairs = np.argwhere(dist_arr_classified == 2)
+                #     second_group = []
+                #     for el in first_group:
+                #         pairs_i = np.argwhere(pairs == el)
+                #         pairs_i = pairs_i[pairs_i[:, 1] == 0]
+                #         pairs_i = np.setdiff1d(pairs[pairs_i[:, 0]][:, 1], first_group)
+                #         second_group.append(pairs_i[0])
+                #     second_group = np.array(second_group).astype(int)
+                #     s_list = []
+                #     for m in range(3):
+                #         el1 = mid_points[first_group[m]]
+                #         el2 = mid_points[second_group[m]]
+                #         s_list.append(half_point(el1, el2))
+                #     mid_points = np.vstack((mid_points, s_list))
+                #     return mid_points, min_dist
+                if print_logs:
+                    print("Znaleziono 6 punktów - kafelki zidentyfikowane w układzie 2. ")
+                    print("...")
+                    print(mid_points)
+                opposite_tiles = np.argwhere(dist_arr_classified == 2)
+                opposite_tiles = np.unique(np.sort(opposite_tiles, axis=1), axis=0)
+                neighbors = np.unique(np.argwhere(dist_arr_classified[opposite_tiles[0, 0], :] == 0))
+                # print("op: ", opposite_tiles)
+                # print("ngh: ", neighbors)
+                first = None
+                for n in neighbors:
+                    if n in opposite_tiles[1]:
+                        first = n
 
-                    next_to_tiles = [[opposite_tiles[0, 0], first], [opposite_tiles[0, 1],
-                                                                     np.setdiff1d(opposite_tiles[1], first)[0]]]
-                    next_to_tiles = np.array(next_to_tiles).astype(int)
-                    # print("nt: ", next_to_tiles)
-                    mp = mid_points[next_to_tiles]
-                    diff = []
-                    for layer in mp:
-                        diff.append(layer[1] - layer[0])
+                next_to_tiles = [[opposite_tiles[0, 0], first], [opposite_tiles[0, 1],
+                                                                 np.setdiff1d(opposite_tiles[1], first)[0]]]
+                next_to_tiles = np.array(next_to_tiles).astype(int)
+                # print("nt: ", next_to_tiles)
+                mp = mid_points[next_to_tiles]
+                diff = []
+                for layer in mp:
+                    diff.append(layer[1] - layer[0])
 
-                    mp = np.reshape(mp, (4, 2))
-                    new1_p1 = mp[0] - diff[0]
-                    new1_p3 = mp[2] - diff[1]
-                    new1_p2 = half_point(new1_p1, new1_p3)
-                    new2_p1 = mp[1] + diff[0]
-                    new2_p3 = mp[3] + diff[1]
-                    new2_p2 = half_point(new2_p1, new2_p3)
-                    new_p1 = np.array([new1_p1, new1_p2, new1_p3])
-                    if print_logs:
-                        print("Kandydat na krawędź nr 1: \n", new_p1)
-                    new_p2 = np.array([new2_p1, new2_p2, new2_p3])
-                    if print_logs:
-                        print("\nKandydat na krawędź nr 2: \n", new_p2)
+                mp = np.reshape(mp, (4, 2))
+                new1_p1 = mp[0] - diff[0]
+                new1_p3 = mp[2] - diff[1]
+                new1_p2 = half_point(new1_p1, new1_p3)
+                new2_p1 = mp[1] + diff[0]
+                new2_p3 = mp[3] + diff[1]
+                new2_p2 = half_point(new2_p1, new2_p3)
+                new_p1 = np.array([new1_p1, new1_p2, new1_p3])
+                if print_logs:
+                    print("Kandydat na krawędź nr 1: \n", new_p1)
+                new_p2 = np.array([new2_p1, new2_p2, new2_p3])
+                if print_logs:
+                    print("\nKandydat na krawędź nr 2: \n", new_p2)
 
-                    pix_line1, xcoords1, ycoords1 = get_line_pixels(im_HSV, new1_p1, new1_p3)
-                    # print("x: ", xcoords1)
-                    # print("y: ", ycoords1)
-                    v_chan_pix_line1 = pix_line1[:, 2]
-                    # xy_coords = np.vstack((xcoords1, ycoords1)).T
-                    valleys, _ = find_peaks(-v_chan_pix_line1, prominence=15, distance=10)
-                    if print_logs:
-                        print("\nMinima lokalne krawędzi nr 1: ", valleys)
+                pix_line1, xcoords1, ycoords1 = get_line_pixels(im_HSV, new1_p1, new1_p3)
+                # print("x: ", xcoords1)
+                # print("y: ", ycoords1)
+                v_chan_pix_line1 = pix_line1[:, 2]
+                # xy_coords = np.vstack((xcoords1, ycoords1)).T
+                valleys, _ = find_peaks(-v_chan_pix_line1, prominence=15, distance=10)
+                if print_logs:
+                    print("\nMinima lokalne krawędzi nr 1: ", valleys)
 
-                    # print("v: ", v_chan_pix_line1.shape)
-                    # for x, y in xy_coords:
-                    #     img_3[y, x] = [127, 127, 127]
+                # print("v: ", v_chan_pix_line1.shape)
+                # for x, y in xy_coords:
+                #     img_3[y, x] = [127, 127, 127]
 
-                    # print("val: ", valleys)
-                    # print("v1: ", v_chan_pix_line1[valleys[0]])
-                    # print("v2: ", v_chan_pix_line1[valleys[1]])
-                    # p1x, p1y = xy_coords[valleys[1]]
-                    # img_3[p1y, p1x] = [255, 255, 255]
-                    # img_3[p1y+1, p1x+1] = [255, 255, 255]
-                    # img_3[p1y+2, p1x+2] = [255, 255, 255]
-                    # img_3[p1y+3, p1x+3] = [255, 255, 255]
-                    # img_3[p1y+4, p1x+4] = [255, 255, 255]
-                    # img_3[p1y, p1x] = [127, 127, 127]
-                    # print()
+                # print("val: ", valleys)
+                # print("v1: ", v_chan_pix_line1[valleys[0]])
+                # print("v2: ", v_chan_pix_line1[valleys[1]])
+                # p1x, p1y = xy_coords[valleys[1]]
+                # img_3[p1y, p1x] = [255, 255, 255]
+                # img_3[p1y+1, p1x+1] = [255, 255, 255]
+                # img_3[p1y+2, p1x+2] = [255, 255, 255]
+                # img_3[p1y+3, p1x+3] = [255, 255, 255]
+                # img_3[p1y+4, p1x+4] = [255, 255, 255]
+                # img_3[p1y, p1x] = [127, 127, 127]
+                # print()
 
-                    pix_line2, xcoords2, ycoords2 = get_line_pixels(im_HSV, new2_p1, new2_p3)
-                    # print("x: ", xcoords2)
-                    # print("y: ", ycoords2)
-                    v_chan_pix_line2 = pix_line2[:, 2]
-                    # print(v_chan_pix_line2)
-                    # xy_coords2 = np.vstack((xcoords2, ycoords2)).T
-                    valleys2, _ = find_peaks(-v_chan_pix_line2, prominence=15, distance=10)
-                    if print_logs:
-                        print("\nMinima lokalne krawędzi nr 2: ", valleys2)
+                pix_line2, xcoords2, ycoords2 = get_line_pixels(im_HSV, new2_p1, new2_p3)
+                # print("x: ", xcoords2)
+                # print("y: ", ycoords2)
+                v_chan_pix_line2 = pix_line2[:, 2]
+                # print(v_chan_pix_line2)
+                # xy_coords2 = np.vstack((xcoords2, ycoords2)).T
+                valleys2, _ = find_peaks(-v_chan_pix_line2, prominence=15, distance=10)
+                if print_logs:
+                    print("\nMinima lokalne krawędzi nr 2: ", valleys2)
 
-                    def correct_local_mins_location(valley, line_len):
-                        whole_tile = abs(valley[1] - valley[0])
-                        return (whole_tile > min(valley) and whole_tile > (line_len - max(valley))
-                                and 0.5 < (line_len - max(valley))/min(valley) < 2)
+                def correct_local_mins_location(valley, line_len):
+                    whole_tile = abs(valley[1] - valley[0])
+                    return (whole_tile > min(valley) and whole_tile > (line_len - max(valley))
+                            and 0.5 < (line_len - max(valley))/min(valley) < 2)
 
-                    if valleys.shape != (2,) and valleys2.shape == (2,):
-                        if correct_local_mins_location(valleys2, len(v_chan_pix_line2)):
-                            if print_logs:
-                                print("Krawędź 2 jest krawędzią kostki")
-                            mid_points = np.vstack((mid_points, new_p2))
-                    elif valleys2.shape != (2,) and valleys.shape == (2,):
-                        if correct_local_mins_location(valleys, len(v_chan_pix_line1)):
-                            if print_logs:
-                                print("Krawędź 1 jest krawędzią kostki")
-                            mid_points = np.vstack((mid_points, new_p1))
-                    elif valleys2.shape != (2,) and valleys.shape != (2,):
+                if valleys.shape != (2,) and valleys2.shape == (2,):
+                    if correct_local_mins_location(valleys2, len(v_chan_pix_line2)):
                         if print_logs:
-                            print("Błąd - Ekstrapolacja środków kafelków nieudana (obie opcje wykluczone)")
-                    else:
+                            print("Krawędź 2 jest krawędzią kostki")
+                        mid_points = np.vstack((mid_points, new_p2))
+                elif valleys2.shape != (2,) and valleys.shape == (2,):
+                    if correct_local_mins_location(valleys, len(v_chan_pix_line1)):
                         if print_logs:
-                            print("Błąd - Ekstrapolacja środków kafelków nieudana (żadna opcja niewykluczona)")
+                            print("Krawędź 1 jest krawędzią kostki")
+                        mid_points = np.vstack((mid_points, new_p1))
+                elif valleys2.shape != (2,) and valleys.shape != (2,):
+                    if print_logs:
+                        print("Błąd - Ekstrapolacja środków kafelków nieudana (obie opcje wykluczone)")
+                else:
+                    if print_logs:
+                        print("Błąd - Ekstrapolacja środków kafelków nieudana (żadna opcja niewykluczona)")
 
-                    return mid_points, min_dist
+                return mid_points, min_dist
 
-                    # print("v: ", v_chan_pix_line2.shape)
-                    # for x, y in xy_coords2:
-                    #     img_3[y, x] = [127, 127, 127]
+                # print("v: ", v_chan_pix_line2.shape)
+                # for x, y in xy_coords2:
+                #     img_3[y, x] = [127, 127, 127]
 
-                    # print("val: ", valleys2)
-                    # print("v1: ", v_chan_pix_line2[valleys2[0]])
-                    # p1x, p1y = xy_coords2[valleys2[0]]
-                    # img_3[p1y, p1x] = [255, 255, 255]
-                    # img_3[p1y+1, p1x+1] = [255, 255, 255]
-                    # img_3[p1y+2, p1x+2] = [255, 255, 255]
-                    # img_3[p1y+3, p1x+3] = [255, 255, 255]
-                    # img_3[p1y+4, p1x+4] = [255, 255, 255]
-                    # img_3[p1y, p1x] = [127, 127, 127]
+                # print("val: ", valleys2)
+                # print("v1: ", v_chan_pix_line2[valleys2[0]])
+                # p1x, p1y = xy_coords2[valleys2[0]]
+                # img_3[p1y, p1x] = [255, 255, 255]
+                # img_3[p1y+1, p1x+1] = [255, 255, 255]
+                # img_3[p1y+2, p1x+2] = [255, 255, 255]
+                # img_3[p1y+3, p1x+3] = [255, 255, 255]
+                # img_3[p1y+4, p1x+4] = [255, 255, 255]
+                # img_3[p1y, p1x] = [127, 127, 127]
 
-                    # elif len(first_group) == 4:
-                    #     first_group = np.unique(first_group)
-                    # pairs = np.argwhere(dist_arr_classified == 2)
-                    # second_group = []
-                    # for el in first_group:
-                    #     pairs_i = np.argwhere(pairs == el)
-                    #     pairs_i = pairs_i[pairs_i[:, 1] == 0]
-                    #     pairs_i = np.setdiff1d(pairs[pairs_i[:, 0]][:, 1], first_group)
-                    #     second_group.append(pairs_i[0])
-                    # second_group = np.array(second_group).astype(int)
-                    # s_list = []
-                    # for m in range(3):
-                    #     el1 = mid_points[first_group[m]]
-                    #     el2 = mid_points[second_group[m]]
-                    #     s_list.append(half_point(el1, el2))
-                    # mid_points = np.vstack((mid_points, s_list))
-                    # print("")
-                    # return []
+                # elif len(first_group) == 4:
+                #     first_group = np.unique(first_group)
+                # pairs = np.argwhere(dist_arr_classified == 2)
+                # second_group = []
+                # for el in first_group:
+                #     pairs_i = np.argwhere(pairs == el)
+                #     pairs_i = pairs_i[pairs_i[:, 1] == 0]
+                #     pairs_i = np.setdiff1d(pairs[pairs_i[:, 0]][:, 1], first_group)
+                #     second_group.append(pairs_i[0])
+                # second_group = np.array(second_group).astype(int)
+                # s_list = []
+                # for m in range(3):
+                #     el1 = mid_points[first_group[m]]
+                #     el2 = mid_points[second_group[m]]
+                #     s_list.append(half_point(el1, el2))
+                # mid_points = np.vstack((mid_points, s_list))
+                # print("")
+                # return []
 
         new_points = np.unique(np.array(new_points), axis=0)
         new_points_reduced = np.unique(np.array(new_points), axis=0).tolist()
@@ -820,14 +792,20 @@ def recover_lost_squares(mid_points, img, im_HSV, find_area_k=2.25, print_logs=F
             print("\nMacierz klas odległości między środkami kafelków - zaktualizowana:")
             print(dist_arr_classified)
 
-    return mid_points, min_dist
+    return mid_points
 
 
 def detect_wall(file_path, wall_deg=0, print_logs=False):
+
+    # ----------- Wstępne przetwarzanie obrazu -----------
     im = cv2.imread(file_path)
     im_size = 720
 
     im = cv2.resize(im, [im_size, int(im_size * (im.shape[0]/im.shape[1]))])
+    img_tiles_found = im.copy()
+    img_tiles_mids_all = im.copy()
+    img_colors_detected = im.copy()
+
     gray_img = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
     gray_img = cv2.GaussianBlur(gray_img, (7, 7), 0)
 
@@ -838,23 +816,22 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
     k = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
     closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, k)
 
-    squares, _ = cv2.findContours(closed, cv2.RETR_TREE, cv2.CHAIN_APPROX_NONE)
+    contours, _ = cv2.findContours(closed, cv2.RETR_TREE, cv2.CHAIN_APPROX_NONE)
 
-    max_perimeter = 0
     perimeter_list = []
-    for i in range(len(squares)):
-        perimeter = cv2.arcLength(squares[i], False)
+    for i in range(len(contours)):
+        perimeter = cv2.arcLength(contours[i], False)
         perimeter_list.append((i, perimeter))
-        # squares_approx = cv2.approxPolyDP(squares[i], 0.05 * perimeter, False)
-        if perimeter > max_perimeter:
-            max_perimeter = perimeter
 
+
+    # ----------- Grupowanie konturów -----------
     repeat_num = 1
     min_diff = 15
     group_found = False
-    final_group = []
-    square_approxs_all = []
-    group_all = []
+    correct_contours_groups_combined = []
+    min_group_size = 2
+    max_group_size = 22
+    max_repeat_num = 10
     while not group_found:
         grouped_squares = group_contour_perimeters(perimeter_list, min_diff)
         if print_logs:
@@ -864,13 +841,11 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
                 print(f"Grupa {it} - {len(group)} elementów; {group}")
                 it += 1
 
-        final_group = []
-        square_approxs_all = []
-        group_all = []
+        correct_contours_groups_combined = []
         for group in grouped_squares:
-            if (2 <= len(group) <= 22 and group[-1][1] > 0.2 * im_size) or repeat_num > 10:
-                if len(group) <= 22 and group[0][1] < im_size:
-                    group_all.extend(group)
+            if (min_group_size <= len(group) <= max_group_size and group[-1][1] > 0.2 * im_size) or repeat_num > max_repeat_num:
+                if len(group) <= max_group_size and group[0][1] < im_size:
+                    correct_contours_groups_combined.extend(group)
                 group_found = True
             else:
                 repeat_num += 1
@@ -882,48 +857,65 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
                     min_diff -= 1
 
     if print_logs:
-        print("\nLista konturów o obwodzie zbliżonym do obwodu kafelka: \n", group_all, "\n")
+        print("\nLista konturów o obwodzie zbliżonym do obwodu kafelka: \n", correct_contours_groups_combined, "\n")
 
+
+    # ----------- Poszukiwanie konturów kwadratowych -----------
     repeat_num = 1
+    min_correct_squares_num = 7
+    max_correct_squares_num = 9
+    max_repeat_num = 12
+    prev_calcs = []
+    square_approxes_final = []
+    contour_approxes = []
     while True:
-        squares_detected = 0
+        squares_detected = []
         false_squares = []
-        square_approxs = []
-        for cont in group_all:
+        cont_i = 0
+        for cont in correct_contours_groups_combined:
             flag = False
-            square_approx = cv2.approxPolyDP(squares[cont[0]], 0.05 * cont[1], False)
-            if len(square_approx) < 4 or len(square_approx) > 7:
-                false_squares.append(cont[0])
-                flag = True
+            if repeat_num == 1:
+                contour_approx = cv2.approxPolyDP(contours[cont[0]], 0.05 * cont[1], False)
+                if len(contour_approx) < 4 or len(contour_approx) > 7:
+                    false_squares.append(cont[0])
+                    flag = True
+                if not flag:
+                    contour_approx = extract_square(contour_approx)
+                    contour_approxes.append(contour_approx)
+                else:
+                    contour_approxes.append(None)
+            else:
+                contour_approx = contour_approxes[cont_i]
             if not flag:
-                square_approx = extract_square(square_approx)
-                is_square = check_square_and_color(square_approx, im_HSV, 0.1 * repeat_num)
-                square_approx = square_approx.reshape(len(square_approx), 2)
+                if repeat_num == 1:
+                    is_square, cond, edge_diffs = check_square_and_color(contour_approx, im_HSV, 0.1 * repeat_num, calculations_known=False)
+                    prev_calcs.append([is_square, cond, edge_diffs])
+                else:
+                    _, bc, pc = prev_calcs[cont_i][0]
+                    is_square, _, _ = check_square_and_color(contour_approx, im_HSV, 0.1 * repeat_num, calculations_known=True, basic_conditions=bc, prev_calcs=pc)
+                contour_approx = contour_approx.reshape(len(contour_approx), 2)
                 if is_square:
-                    squares_detected += 1
-                    square_approxs.append(square_approx)
+                    squares_detected.append(contour_approx)
                 else:
                     false_squares.append(cont[0])
-        if 9 >= squares_detected >= 7 or repeat_num >= 12:
+            cont_i += 1
+        if max_correct_squares_num >= len(squares_detected) >= min_correct_squares_num or repeat_num >= max_repeat_num:
             if print_logs:
                 print("\nLiczba powtórzeń: ", repeat_num)
-            square_approxs_all.extend(square_approxs)
-            for idx, _ in group_all:
-                if idx not in false_squares:
-                    final_group.append(idx)
+            square_approxes_final.extend(squares_detected)
             break
         repeat_num += 1
 
-    img_2 = im.copy()
-    img_3 = im.copy()
-    for sa in square_approxs_all:
-        draw_square(img_2, sa)
+
     if print_logs:
         print("\nWspółrzędne wierzchołków wykrytych kafelków: ")
         it = 1
-        for sqa in square_approxs_all:
+        for sqa in square_approxes_final:
+            draw_square(img_tiles_found, sqa)
             print(f"Wierzchołki {it}: {sqa}")
             it += 1
+
+        cv2.imshow("Kafelki - wykryte kontury", img_tiles_found)
 
     # ----- Fragment do wyrysowania wszystkich konturów -----
     # j = 0
@@ -934,20 +926,15 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
     #     cv2.waitKey(1)
     #     j += 1
 
-    if print_logs:
-        cv2.imshow("Kafelki - wykryte kontury", img_2)
-    char_points = []
-    for tile_nodes in square_approxs_all:
-        char_points.append(char_square_points(tile_nodes))
-
     prev_mids = []
-    for i in range(len(char_points)):
-        prev_mids.append([char_points[i][0][0], char_points[i][0][1]])
+    tile_len = 0
+    for tile_nodes in square_approxes_final:
+        prev_mids.append(char_square_points(tile_nodes, only_mid=True))
+        tile_len += tile_length_approx(tile_nodes)
 
-    # prev_mids = [[112, 152], [174, 156], [112, 215], [175, 217]]
-    # print(prev_mids)
+    tile_len /= len(prev_mids)
 
-    all_mids, edge_len = recover_lost_squares(prev_mids, img_3, im_HSV, print_logs=print_logs)
+    all_mids = recover_lost_squares(prev_mids, img_tiles_mids_all, im_HSV, tile_len, print_logs=print_logs)
     if all_mids is None:
         raise Exception("Nie wykryto kafelków")
     if len(all_mids) != 9:
@@ -963,16 +950,17 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
         for mid in all_mids_sorted:
             print(mid)
 
-    char_points2 = []
+    char_points = []
     for mid in all_mids_sorted:
-        char_points2.append(char_square_points_from_center(mid, edge_len))
+        char_points.append(char_square_points_from_center(mid, tile_len))
 
-    HSV_mean = colors_mean(im_HSV, char_points2, 5)
+    HSV_mean = colors_mean(im_HSV, char_points, 5)
 
-    for i in range(len(all_mids_sorted)):
-        for m in range(5):
-            for n in range(5):
-                img_3[all_mids[i, 1] + n, all_mids[i, 0] + m] = [127, 127, 127]
+    if print_logs:
+        for i in range(len(all_mids_sorted)):
+            for m in range(5):
+                for n in range(5):
+                    img_tiles_mids_all[all_mids[i, 1] + n, all_mids[i, 0] + m] = [127, 127, 127]
 
     wall_colors = []
     tile_colors = []
@@ -992,10 +980,9 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
         elif 90 <= H < 130 and S > 100 and V > 80:
             col = TileColor.BLUE
         else:
-            col = None
             if print_logs:
                 print("Niepoprawnie zidentyfikowany kolor")
-            raise Exception("Incorrect color")
+            raise Exception("Kolor nie mieści się w progach")
         tile_colors.append(col)
         if i == 4:
             wall_colors.append(col)
@@ -1008,7 +995,6 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
         if print_logs:
             print(f"{HSV},      {tile_c}")
 
-    img_4 = im.copy()
 
     for i in range(len(tile_colors)):
         tile_c = tile_colors[i]
@@ -1026,12 +1012,12 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
             letter = "Y"
         else:
             letter = "?"
-        cv2.putText(img_4, letter, (int(char_points2[i][0][0] - 10), int(char_points2[i][0][1] + 20)),
+        cv2.putText(img_colors_detected, letter, (int(char_points[i][0][0] - 10), int(char_points[i][0][1] + 20)),
                     cv2.FONT_HERSHEY_SIMPLEX, 1, [0, 0, 0], 2)
 
     if print_logs:
-        cv2.imshow("Kafelki - centra", img_3)
-        cv2.imshow("Kafelki - barwy", img_4)
+        cv2.imshow("Kafelki - centra", img_tiles_mids_all)
+        cv2.imshow("Kafelki - barwy", img_colors_detected)
 
     tile_colors = rotate_wall(tile_colors, wall_deg)
     return tile_colors

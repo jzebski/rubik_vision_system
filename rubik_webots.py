@@ -88,7 +88,7 @@ def wait_steps(supervisor, steps_count=30, time_step=16):
             break
 
 
-def set_cube_physics(supervisor, cube_node, en=True):
+def set_cube_physics(cube_node, en=True):
     phys_f = cube_node.getField('physics')
     if not en:
         if phys_f.getSFNode() is not None:

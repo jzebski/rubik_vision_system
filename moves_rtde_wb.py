@@ -42,16 +42,9 @@ z_cam = 0.5
 
 r = (np.pi / 2) * np.sqrt(2)
 
-rx_right =  -r
-rz_right = r
-
 rx_left = 0
 ry_left = (np.pi / 2)
 rz_left = 0
-
-rx_front = 0
-ry_front = 0
-rz_front = 0
 
 rx_back = 1.20733
 ry_back = 1.20733
@@ -190,19 +183,19 @@ def moveL_sync(supervisor, motors, target_pose, speed, accel, time_step=16):
             break
 
 
-def U(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_U(supervisor, motors, cube, speed, accel)
+def U(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_U(supervisor, motors, cube, joint_mode, speed, accel)
 
 
-def U_prim(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_U(supervisor, motors, cube, speed, accel, reverse=True)
+def U_prim(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_U(supervisor, motors, cube, joint_mode, speed, accel, reverse=True)
 
 
-def U2(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_U(supervisor, motors, cube, speed, accel, double=True)
+def U2(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_U(supervisor, motors, cube, joint_mode, speed, accel, double=True)
 
 
-def move_U(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=False):
+def move_U(supervisor, motors, cube, move_joint=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False):
     if not move_joint:
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
@@ -211,11 +204,11 @@ def move_U(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
         moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveL_sync(supervisor, motors, POS_ROTATE, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
         close_gripper(supervisor)
 
         curr_joints = rtde_r.getActualQ()
@@ -229,10 +222,10 @@ def move_U(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             curr_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, curr_joints, speed, acceleration)
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveL_sync(supervisor, motors, next_pos, speed, acceleration)
 
@@ -252,10 +245,10 @@ def move_U(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
 
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
     else:
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
@@ -265,11 +258,11 @@ def move_U(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveJ_sync(supervisor, motors, POS_ROTATE_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
         close_gripper(supervisor)
 
         curr_joints = rtde_r.getActualQ()
@@ -283,10 +276,10 @@ def move_U(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             curr_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1_JOINT
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, curr_joints, speed, acceleration)
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveJ_sync(supervisor, motors, next_pos, speed, acceleration)
 
@@ -306,25 +299,25 @@ def move_U(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
 
         moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
 
-def F(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_F(supervisor, motors, cube, speed, accel)
+def F(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_F(supervisor, motors, cube, joint_mode, speed, accel)
 
 
-def F_prim(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_F(supervisor, motors, cube, speed, accel, reverse=True)
+def F_prim(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_F(supervisor, motors, cube, joint_mode, speed, accel, reverse=True)
 
 
-def F2(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_F(supervisor, motors, cube, speed, accel, double=True)
+def F2(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_F(supervisor, motors, cube, joint_mode, speed, accel, double=True)
 
 
-def move_F(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=False):
+def move_F(supervisor, motors, cube, move_joint=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False):
     if not move_joint:
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
@@ -334,10 +327,10 @@ def move_F(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UPB, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1B, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveL_sync(supervisor, motors, POS_UPB, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         curr_joints = rtde_r.getActualQ()
         curr_joints[5] -= np.pi
@@ -353,11 +346,11 @@ def move_F(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
         moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveL_sync(supervisor, motors, POS_ROTATE, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
         close_gripper(supervisor)
         cur_joints = rtde_r.getActualQ()
         if reverse:
@@ -370,11 +363,11 @@ def move_F(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             cur_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
 
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveL_sync(supervisor, motors, next_pos, speed, acceleration)
         cur_joints = rtde_r.getActualQ()
@@ -393,10 +386,10 @@ def move_F(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
     else:
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
@@ -406,10 +399,10 @@ def move_F(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
 
         moveJ_sync(supervisor, motors, POS_UPB_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_UP1B_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveJ_sync(supervisor, motors, POS_UPB_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         curr_joints = rtde_r.getActualQ()
         curr_joints[5] -= np.pi
@@ -424,11 +417,11 @@ def move_F(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveJ_sync(supervisor, motors, POS_ROTATE_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
         close_gripper(supervisor)
         cur_joints = rtde_r.getActualQ()
         if reverse:
@@ -441,11 +434,11 @@ def move_F(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             cur_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1_JOINT
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
 
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveJ_sync(supervisor, motors, next_pos, speed, acceleration)
         cur_joints = rtde_r.getActualQ()
@@ -464,26 +457,26 @@ def move_F(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
 
 # ROTATION: 0, 0, -1, -1.5708;            0, 4.7124, 0
-def R(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_R(supervisor, motors, cube, speed, accel)
+def R(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_R(supervisor, motors, cube, joint_mode, speed, accel)
 
 
-def R_prim(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_R(supervisor, motors, cube, speed, accel, reverse=True)
+def R_prim(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_R(supervisor, motors, cube, joint_mode, speed, accel, reverse=True)
 
 
-def R2(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_R(supervisor, motors, cube, speed, accel, double=True)
+def R2(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_R(supervisor, motors, cube, joint_mode, speed, accel, double=True)
 
 
-def move_R(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=False):
+def move_R(supervisor, motors, cube, move_joint=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False):
     if not move_joint:
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
@@ -492,10 +485,10 @@ def move_R(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
 
         moveL_sync(supervisor, motors, POS_UPL, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1L, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveL_sync(supervisor, motors, POS_UPL, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         curr_joints = rtde_r.getActualQ()
         curr_joints[5] += np.pi / 2
@@ -510,11 +503,11 @@ def move_R(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
         moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveL_sync(supervisor, motors, POS_ROTATE, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
         close_gripper(supervisor)
         cur_joints = rtde_r.getActualQ()
         if reverse:
@@ -527,11 +520,11 @@ def move_R(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             cur_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
 
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveL_sync(supervisor, motors, next_pos, speed, acceleration)
         cur_joints = rtde_r.getActualQ()
@@ -550,10 +543,10 @@ def move_R(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
     else:
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
@@ -564,10 +557,10 @@ def move_R(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UPL_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_UP1L_JOINT, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         curr_joints = rtde_r.getActualQ()
         curr_joints[5] += (np.pi / 2)
@@ -582,11 +575,11 @@ def move_R(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveJ_sync(supervisor, motors, POS_ROTATE_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
         close_gripper(supervisor)
         cur_joints = rtde_r.getActualQ()
         if reverse:
@@ -599,11 +592,11 @@ def move_R(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             cur_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1_JOINT
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
 
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveJ_sync(supervisor, motors, next_pos, speed, acceleration)
         cur_joints = rtde_r.getActualQ()
@@ -622,26 +615,26 @@ def move_R(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
 
 # Chwytak na tylną ściankę: rx, ry, rz = [1.20733, 1.20733, -1.19883]
-def B(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_B(supervisor, motors, cube, speed, accel)
+def B(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_B(supervisor, motors, cube, joint_mode, speed, accel)
 
 
-def B_prim(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_B(supervisor, motors, cube, speed, accel, reverse=True)
+def B_prim(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_B(supervisor, motors, cube, joint_mode, speed, accel, reverse=True)
 
 
-def B2(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_B(supervisor, motors, cube, speed, accel, double=True)
+def B2(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_B(supervisor, motors, cube, joint_mode, speed, accel, double=True)
 
 
-def move_B(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=False):
+def move_B(supervisor, motors, cube, move_joint=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False):
     if not move_joint:
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_BACK_UP, speed, acceleration)
@@ -653,11 +646,11 @@ def move_B(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
         moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveL_sync(supervisor, motors, POS_ROTATE, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         close_gripper(supervisor)
         cur_joints = rtde_r.getActualQ()
@@ -671,11 +664,11 @@ def move_B(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             cur_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
 
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveL_sync(supervisor, motors, next_pos, speed, acceleration)
         cur_joints = rtde_r.getActualQ()
@@ -694,10 +687,10 @@ def move_B(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
     else:
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
@@ -710,11 +703,11 @@ def move_B(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveJ_sync(supervisor, motors, POS_ROTATE_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
         close_gripper(supervisor)
         cur_joints = rtde_r.getActualQ()
         if reverse:
@@ -727,11 +720,11 @@ def move_B(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             cur_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1_JOINT
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
 
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveJ_sync(supervisor, motors, next_pos, speed, acceleration)
         cur_joints = rtde_r.getActualQ()
@@ -750,26 +743,26 @@ def move_B(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
 
 # Chwytak na lewą ściankę: rx, ry, rz = [0, 1.5708, 0]
-def L(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_L(supervisor, motors, cube, speed, accel)
+def L(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_L(supervisor, motors, cube, joint_mode, speed, accel)
 
 
-def L_prim(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_L(supervisor, motors, cube, speed, accel, reverse=True)
+def L_prim(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_L(supervisor, motors, cube, joint_mode, speed, accel, reverse=True)
 
 
-def L2(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_L(supervisor, motors, cube, speed, accel, double=True)
+def L2(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_L(supervisor, motors, cube, joint_mode, speed, accel, double=True)
 
 
-def move_L(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=True):
+def move_L(supervisor, motors, cube, move_joint=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False):
     if not move_joint:
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
@@ -778,10 +771,10 @@ def move_L(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
 
         moveL_sync(supervisor, motors, POS_UPR, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1R, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveL_sync(supervisor, motors, POS_UPR, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         curr_joints = rtde_r.getActualQ()
         curr_joints[5] -= np.pi / 2
@@ -796,11 +789,11 @@ def move_L(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
         moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveL_sync(supervisor, motors, POS_ROTATE, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
         close_gripper(supervisor)
         cur_joints = rtde_r.getActualQ()
         if reverse:
@@ -813,11 +806,11 @@ def move_L(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             cur_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
 
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveL_sync(supervisor, motors, next_pos, speed, acceleration)
         cur_joints = rtde_r.getActualQ()
@@ -836,10 +829,10 @@ def move_L(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
     else:
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
@@ -850,10 +843,10 @@ def move_L(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UPR_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_UP1R_JOINT, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveJ_sync(supervisor, motors, POS_UPR_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         curr_joints = rtde_r.getActualQ()
         curr_joints[5] -= (np.pi / 2)
@@ -868,11 +861,11 @@ def move_L(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveJ_sync(supervisor, motors, POS_ROTATE_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
         close_gripper(supervisor)
         cur_joints = rtde_r.getActualQ()
         if reverse:
@@ -885,11 +878,11 @@ def move_L(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             cur_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1_JOINT
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
 
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveJ_sync(supervisor, motors, next_pos, speed, acceleration)
         cur_joints = rtde_r.getActualQ()
@@ -908,25 +901,25 @@ def move_L(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
 
-def D(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_D(supervisor, motors, cube, speed, accel)
+def D(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_D(supervisor, motors, cube, joint_mode, speed, accel)
 
 
-def D_prim(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_D(supervisor, motors, cube, speed, accel, reverse=True)
+def D_prim(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_D(supervisor, motors, cube, joint_mode, speed, accel, reverse=True)
 
 
-def D2(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_D(supervisor, motors, cube, speed, accel, double=True)
+def D2(supervisor, motors, cube, joint_mode, speed=VELOCITY, accel=ACCELERATION):
+    move_D(supervisor, motors, cube, joint_mode, speed, accel, double=True)
 
 
-def move_D(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=False):
+def move_D(supervisor, motors, cube, move_joint=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False):
     if not move_joint:
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_BACK_UP, speed, acceleration)
@@ -937,11 +930,11 @@ def move_D(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP4, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveL_sync(supervisor, motors, POS_BACK_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_BACK_DOWN, speed, acceleration)
@@ -952,11 +945,11 @@ def move_D(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
         moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveL_sync(supervisor, motors, POS_ROTATE, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         close_gripper(supervisor)
         cur_joints = rtde_r.getActualQ()
@@ -970,11 +963,11 @@ def move_D(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             cur_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
 
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveL_sync(supervisor, motors, next_pos, speed, acceleration)
         cur_joints = rtde_r.getActualQ()
@@ -993,10 +986,10 @@ def move_D(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
         moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
     else:
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
@@ -1008,11 +1001,11 @@ def move_D(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP4_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveJ_sync(supervisor, motors, POS_BACK_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_BACK_DOWN_JOINT, speed, acceleration)
@@ -1023,11 +1016,11 @@ def move_D(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
 
         moveJ_sync(supervisor, motors, POS_ROTATE_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
         close_gripper(supervisor)
         cur_joints = rtde_r.getActualQ()
         if reverse:
@@ -1040,11 +1033,11 @@ def move_D(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
             cur_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1_JOINT
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
 
         open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
 
         moveJ_sync(supervisor, motors, next_pos, speed, acceleration)
         cur_joints = rtde_r.getActualQ()
@@ -1063,7 +1056,7 @@ def move_D(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, 
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
         moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
 
-        set_cube_physics(supervisor, cube, en=False)
+        set_cube_physics(cube, en=False)
         open_gripper(supervisor)
         moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+        set_cube_physics(cube, en=True)
