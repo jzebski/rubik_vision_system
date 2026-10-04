@@ -1,7 +1,7 @@
 import cv2
 import numpy as np
 
-from rtde_config import rtde_r
+from rtde_config import rtde_r, rtde_c, rtde_i_o
 from rubik_screen import RubikScreen
 from rubik_tile import RubikTile
 from rubik_cube import RubikCube
@@ -12,12 +12,147 @@ import moves_rtde
 import moves_rtde_wb
 from rubik_webots import Supervisor, Motor, generate_table, generate_cube, create_gripper
 
+import pyrealsense2 as rs
+
 import math
 import threading
 import kociemba
 import time
 
 from rubik_vision import detect_wall, rotate_wall
+
+
+def test_vision(tests_nr, tests_chosen=None):
+    wall_deg_list = [0 for i in range(6)]
+    walls_failed = 0
+    tests_failed = 0
+
+    if tests_chosen is None:
+        tests = [i+1 for i in range(tests_nr)]
+    else:
+        tests = tests_chosen.copy()
+
+    all_tests = len(tests)
+    all_walls = all_tests * 6
+
+    start = time.time()
+    for i in tests:
+        img_nr = i
+        flag = False
+        if img_nr == 2:
+            wall_deg_list = [2, 2, 1, 0, 0, 2]
+        elif img_nr == 3:
+            wall_deg_list = [3, 3, 3, 3, 3, 3]
+        elif img_nr == 4:
+            wall_deg_list = [3, 3, 3, 3, 3, 0]
+        elif img_nr == 5:
+            wall_deg_list = [3, 3, 3, 3, 3, 0]
+        elif img_nr == 6:
+            wall_deg_list = [3, 3, 3, 3, 3, 0]
+        elif img_nr == 7:
+            wall_deg_list = [3, 3, 3, 3, 3, 0]
+        elif img_nr == 8:
+            wall_deg_list = [3, 3, 3, 3, 3, 0]
+        elif img_nr == 9:
+            wall_deg_list = [3, 3, 3, 3, 3, 0]
+        elif img_nr == 10:
+            wall_deg_list = [3, 3, 3, 3, 3, 0]
+        elif img_nr == 11:
+            wall_deg_list = [3, 3, 3, 3, 3, 0]
+        elif img_nr == 12:
+            wall_deg_list = [3, 3, 3, 3, 3, 0]
+        elif img_nr == 13:
+            wall_deg_list = [3, 3, 3, 3, 3, 0]
+
+        tile_colors = [0 for _ in range(6)]
+        for j in range(6):
+            try:
+                tile_colors[j] = detect_wall(f'photos/{img_nr}/image{j}.jpeg', wall_deg_list[j])
+            except Exception as e:
+                print(f" !!! TEST {i}, ścianka {j} - BŁĄD: {e}")
+                walls_failed += 1
+                flag = True
+            else:
+                print(f"TEST {i}, ścianka {j} - detekcja OK")
+
+        if flag:
+            print(f"\n !!! TEST {i} - detekcja BŁĄD\n")
+            tests_failed += 1
+        else:
+            tiles_arr = np.array(tile_colors)
+            mid_colors = tiles_arr[:, 4]
+
+            tiles_arr = rotate_to_white_top(tiles_arr, mid_colors)
+            walls = [WallName.UP, WallName.FRONT, WallName.RIGHT, WallName.BACK, WallName.LEFT, WallName.DOWN]
+            tiles_by_wall = [0 for _ in range(6)]
+            for j in range(6):
+                tiles_by_wall[j] = [RubikTile(tiles_arr[j, k], walls[j], k) for k in range(9)]
+
+            rb_cube = RubikCube(tiles_by_wall)
+
+            cube_kociemba = convert_to_kociemba(rb_cube)
+            try:
+                _ = kociemba.solve(cube_kociemba)
+            except Exception as e:
+                print(f"\n !!! TEST {i} - rozwiązanie BŁĄD: {e}\n")
+                tests_failed += 1
+            else:
+                print(f"\nTEST {i} - rozwiązanie OK\n")
+
+    stop = time.time()
+
+    print("\n----------------------------------\n")
+    print(f"Ścianki poprawne: {all_walls - walls_failed}/{all_walls}")
+    print(f"Rozwiązania poprawne: {all_tests - tests_failed}/{all_tests}")
+
+    print(f"Czas analizy jednej ścianki: {(stop - start)/all_walls} sekundy ")
+
+
+def test_gripper(digital_out_nr=0):
+    rtde_i_o.setStandardDigitalOut(digital_out_nr, False)
+    time.sleep(1)
+    rtde_i_o.setStandardDigitalOut(digital_out_nr, True)
+    time.sleep(1)
+    rtde_i_o.setStandardDigitalOut(digital_out_nr, False)
+    print("Sukces!!! Chwytak gotowy do działania")
+
+
+def test_camera(pipeline, zoom=2.0, y_up_offset=100, y_down_offset=100, x_right_offset=150, x_left_offset=150):
+    while True:
+        frames = pipeline.wait_for_frames()
+        col_frame = frames.get_color_frame()
+        frame = np.asanyarray(col_frame.get_data())
+
+        h, w, _ = frame.shape
+        start_y, end_y = int(h / 2 - y_up_offset), int(h / 2 + y_down_offset)
+        start_x, end_x = int(w / 2 - x_left_offset), int(w / 2 + x_right_offset)
+
+        frame_cut = frame[start_y:end_y, start_x:end_x]
+
+        frame_detailed = cv2.resize(frame_cut, (0, 0), fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+
+        cv2.imshow("Obraz z kamery RealSense", frame_detailed)
+        cv2.waitKey(1)
+
+
+
+def test_real_robot():
+    try:
+        print("Połączono pomyślnie z robotem")
+        act_q = rtde_r.getActualQ()
+        print("Aktualne pozycje przegubów", act_q)
+
+        act_q[0] += 0.4
+        velocity = 0.3
+        acceleration = 0.3
+
+        rtde_c.moveJ(act_q, velocity, acceleration)
+        print("\nSukces!!! Robot osiągnął cel")
+        print("Aktualna pozycja przegubów: ", rtde_r.getActualQ())
+
+    except Exception as e:
+        print("Błąd: ", e)
+
 
 
 def moves_sequence(cube, screen, moves_str, disp_time):
@@ -164,6 +299,7 @@ def convert_from_kociemba(cube_koc):
     # D - żółty
     cube_koc = [cube_koc[:9], cube_koc[18:27], cube_koc[9:18], cube_koc[45:], cube_koc[36:45], cube_koc[27:36]]
     cube_tiles = [[] for _ in range(6)]
+
     i = 0
     walls = [WallName.UP, WallName.FRONT, WallName.RIGHT, WallName.BACK, WallName.LEFT, WallName.DOWN]
     for wall in cube_koc:
@@ -326,8 +462,6 @@ def decide_move_based_on_act_cube_rotation(cb_colors, mv):
     color_enum = {i : key for i, key in enumerate(color_map.keys())}
 
     next_top_pos = np.where(cb_colors == color_map[mv_first_char])[0][0]
-    print(cb_colors)
-    print(next_top_pos)
     return color_enum[next_top_pos] + mv_second_char
 
 
@@ -335,105 +469,154 @@ def main():
     tile_size = 50
     rb_screen = RubikScreen(tile_size)
 
-    white_tiles = [RubikTile(TileColor.WHITE, WallName.UP, i) for i in range(9)]
-    green_tiles = [RubikTile(TileColor.GREEN, WallName.FRONT, i) for i in range(9)]
-    red_tiles = [RubikTile(TileColor.RED, WallName.RIGHT, i) for i in range(9)]
-    blue_tiles = [RubikTile(TileColor.BLUE, WallName.BACK, i) for i in range(9)]
-    orange_tiles = [RubikTile(TileColor.ORANGE, WallName.LEFT, i) for i in range(9)]
-    yellow_tiles = [RubikTile(TileColor.YELLOW, WallName.DOWN, i) for i in range(9)]
+    # ---- Kod pomocniczy do generowania rozwiązanej kostki ----
+    # white_tiles = [RubikTile(TileColor.WHITE, WallName.UP, i) for i in range(9)]
+    # green_tiles = [RubikTile(TileColor.GREEN, WallName.FRONT, i) for i in range(9)]
+    # red_tiles = [RubikTile(TileColor.RED, WallName.RIGHT, i) for i in range(9)]
+    # blue_tiles = [RubikTile(TileColor.BLUE, WallName.BACK, i) for i in range(9)]
+    # orange_tiles = [RubikTile(TileColor.ORANGE, WallName.LEFT, i) for i in range(9)]
+    # yellow_tiles = [RubikTile(TileColor.YELLOW, WallName.DOWN, i) for i in range(9)]
+    #
+    # tiles_list = np.array([white_tiles, green_tiles, red_tiles, blue_tiles, orange_tiles, yellow_tiles])
 
+    # Oznaczenie przypadków testowych pod kątem położenia białej ścianki
     # 10 -> 0
     # 12, 6, 13 -> 1
     # 3, 2 -> 2
     # 5, 7, 9 -> 3
     # 11 -> 4
     # 4 -> 5
+    #
+    # -------------- TEST dla kamery Internetowej (z telefonu) ----------------
+    # # wall_deg_list = [3, 3, 3, 3, 3, 3]
+    # # tile_colors_1 = detect_wall(f'cam_images/wall_0.jpg', wall_deg_list[0])
+    # # tile_colors_2 = detect_wall(f'cam_images/wall_1.jpg', wall_deg_list[1])
+    # # tile_colors_3 = detect_wall(f'cam_images/wall_2.jpg', wall_deg_list[2])
+    # # tile_colors_4 = detect_wall(f'cam_images/wall_3.jpg', wall_deg_list[3])
+    # # tile_colors_5 = detect_wall(f'cam_images/wall_4.jpg', wall_deg_list[4])
+    # # tile_colors_6 = detect_wall(f'cam_images/wall_5.jpg', wall_deg_list[5])
+    # #
+    # # cap = cv2.VideoCapture('http://192.168.101.107:4747/video')
+    # # cap = cv2.VideoCapture(1)
+    # # walls_scanned = 0
+    # # time_interval = 5.0
+    # # wall_deg_list = [0, 0, 0, 0, 0, 1]
+    # # scan_time = time.time()
+    # # tile_colors_list = []
+    # # while walls_scanned < 6:
+    # #     ret, frame = cap.read()
+    # #     if not ret:
+    # #         break
+    # #     time_lapse = time.time() - scan_time
+    # #     err = False
+    # #     if time_lapse >= time_interval:
+    # #         temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
+    # #         cv2.imwrite(temp_file_name, frame)
+    # #         print(f"Analiza ścianki nr: {walls_scanned}")
+    # #         try:
+    # #             colors = detect_wall(temp_file_name, wall_deg=wall_deg_list[walls_scanned])
+    # #             tile_colors_list.append(colors)
+    # #             print(f"Zeskanowano ściankę nr {walls_scanned}\n")
+    # #
+    # #             walls_scanned += 1
+    # #             scan_time = time.time()
+    # #         except Exception as e:
+    # #             err = True
+    # #             print(f"Błąd analizy: {e}\n")
+    # #     else:
+    # #         cv2.putText(frame, f"Skan za: {round(time_interval - time_lapse, 1)}s (Zeskanowano {walls_scanned}/6)",
+    # #                     (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+    # #         cv2.imshow("Obraz z kamery", frame)
+    # #         cv2.waitKey(1)
+    # #
+    # # cap.release()
+    # # cv2.destroyAllWindows()
+    # #
 
-    # img_nr = 7
-    # wall_deg_list = [0 for i in range(6)]
-    # if img_nr == 2:
-    #     wall_deg_list = [2, 2, 1, 0, 0, 2]
-    # elif img_nr == 3:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 3]
-    # elif img_nr == 4:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
-    # elif img_nr == 5:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
-    # elif img_nr == 6:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
-    # elif img_nr == 7:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
-    # elif img_nr == 8:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
-    # elif img_nr == 9:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
-    # elif img_nr == 10:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
-    # elif img_nr == 11:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
-    # elif img_nr == 12:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
-    # elif img_nr == 13:
-    #     wall_deg_list = [3, 3, 3, 3, 3, 0]
-    #
-    # tile_colors_1 = detect_wall(f'photos/{img_nr}/image0.jpeg', wall_deg_list[0])
-    # tile_colors_2 = detect_wall(f'photos/{img_nr}/image1.jpeg', wall_deg_list[1])
-    # tile_colors_3 = detect_wall(f'photos/{img_nr}/image2.jpeg', wall_deg_list[2])
-    # tile_colors_4 = detect_wall(f'photos/{img_nr}/image3.jpeg', wall_deg_list[3])
-    # tile_colors_5 = detect_wall(f'photos/{img_nr}/image4.jpeg', wall_deg_list[4])
-    # tile_colors_6 = detect_wall(f'photos/{img_nr}/image5.jpeg', wall_deg_list[5])
-    #
+
+    # ------------------- TEST dla kamery Realsense D455  ---------------------
     # wall_deg_list = [3, 3, 3, 3, 3, 3]
     # tile_colors_1 = detect_wall(f'cam_images/wall_0.jpg', wall_deg_list[0])
-    # tile_colors_2 = detect_wall(f'cam_images/wall_1.jpg', wall_deg_list[1], print_logs=True)
+    # tile_colors_2 = detect_wall(f'cam_images/wall_1.jpg', wall_deg_list[1])
     # tile_colors_3 = detect_wall(f'cam_images/wall_2.jpg', wall_deg_list[2])
     # tile_colors_4 = detect_wall(f'cam_images/wall_3.jpg', wall_deg_list[3])
     # tile_colors_5 = detect_wall(f'cam_images/wall_4.jpg', wall_deg_list[4])
     # tile_colors_6 = detect_wall(f'cam_images/wall_5.jpg', wall_deg_list[5])
 
-    # cap = cv2.VideoCapture('http://192.168.101.107:4747/video')
-    # cap = cv2.VideoCapture(1)
-    # walls_scanned = 0
-    # time_interval = 5.0
-    # wall_deg_list = [0, 0, 0, 0, 0, 1]
-    # scan_time = time.time()
-    # tile_colors_list = []
-    # while walls_scanned < 6:
-    #     ret, frame = cap.read()
-    #     if not ret:
-    #         break
-    #     time_lapse = time.time() - scan_time
-    #     err = False
-    #     if time_lapse >= time_interval:
-    #         temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
-    #         cv2.imwrite(temp_file_name, frame)
-    #         print(f"Analiza ścianki nr: {walls_scanned}")
-    #         try:
-    #             colors = detect_wall(temp_file_name, wall_deg=wall_deg_list[walls_scanned])
-    #             tile_colors_list.append(colors)
-    #             print(f"Zeskanowano ściankę nr {walls_scanned}\n")
-    #
-    #             walls_scanned += 1
-    #             scan_time = time.time()
-    #         except Exception as e:
-    #             err = True
-    #             print(f"Błąd analizy: {e}\n")
-    #     else:
-    #         cv2.putText(frame, f"Skan za: {round(time_interval - time_lapse, 1)}s (Zeskanowano {walls_scanned}/6)",
-    #                     (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
-    #         cv2.imshow("Obraz z kamery", frame)
-    #         cv2.waitKey(1)
-    #
-    # cap.release()
-    # cv2.destroyAllWindows()
-    #
-    # tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tile_colors_list
+    pipeline = rs.pipeline()
+    conf = rs.config()
+
+    # Ustawienia transmisji wideo
+    conf.enable_stream(rs.stream.color, 1280, 800, rs.format.bgr8, 30)
+
+    # Uruchomienie kamery
+    pipeline.start(conf)
+
+    # ----------- TEST KAMERY ---------------
+    # test_camera(pipeline, zoom=2.0, y_up_offset=200, y_down_offset=40, x_left_offset=180, x_right_offset=180)
+
+    walls_scanned = 0
+    time_interval = 2.0
+    wall_deg_list = [0, 0, 0, 0, 0, 1]
+    scan_time = time.time()
+    tile_colors_list = []
+
+    while walls_scanned < 6:
+        # Pobranie obrazu z kamery
+        frames = pipeline.wait_for_frames()
+        col_frame = frames.get_color_frame()
+        if not col_frame or col_frame is None:
+            print("Błąd frames.get_color_frame()")
+            continue
+
+        # Konwersja klatki wideo na format macierzy Numpy
+        frame = np.asanyarray(col_frame.get_data())
+
+        y_up_offset = 200
+        y_down_offset = 40
+        x_left_offset = 180
+        x_right_offset = 180
+
+        h, w, _ = frame.shape
+        start_y, end_y = int(h / 2 - y_up_offset), int(h / 2 + y_down_offset)
+        start_x, end_x = int(w / 2 - x_left_offset), int(w / 2 + x_right_offset)
+
+        frame_cut = frame[start_y:end_y, start_x:end_x]
+        frame_detailed = cv2.resize(frame_cut, (0, 0), fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
+
+        time_lapse = time.time() - scan_time
+        err = False
+        if time_lapse >= time_interval:
+            temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
+            cv2.imwrite(temp_file_name, frame_detailed)
+            print(f"Analiza ścianki nr: {walls_scanned}")
+            try:
+                colors = detect_wall(frame_detailed, wall_deg=wall_deg_list[walls_scanned])
+                tile_colors_list.append(colors)
+                print(f"Zeskanowano ściankę nr {walls_scanned}\n")
+
+                walls_scanned += 1
+                scan_time = time.time()
+            except Exception as e:
+                err = True
+                print(f"Błąd analizy: {e}\n")
+        else:
+            cv2.putText(frame, f"Skan za: {round(time_interval - time_lapse, 1)}s (Zeskanowano {walls_scanned}/6)",
+                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
+            cv2.imshow("Obraz z kamery", frame_detailed)
+            cv2.waitKey(1)
+
+    pipeline.stop()
+    cv2.destroyAllWindows()
+
+
+    # # tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tile_colors_list
     # mid_colors = np.array([tile_colors_1[4], tile_colors_2[4], tile_colors_3[4], tile_colors_4[4],
     #                        tile_colors_5[4], tile_colors_6[4]])
     #
     # tiles_list = np.array(
     #     [tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6])
-    # # print(tiles_list)
+    #
     # tiles_list = rotate_to_white_top(tiles_list, mid_colors)
     # tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tiles_list
     #
@@ -444,83 +627,95 @@ def main():
     # tiles_left = [RubikTile(tile_colors_5[i], WallName.LEFT, i) for i in range(9)]
     # tiles_down = [RubikTile(tile_colors_6[i], WallName.DOWN, i) for i in range(9)]
     # tiles_list = np.array([tiles_up, tiles_front, tiles_right, tiles_back, tiles_left, tiles_down])
-    # # for wall in tiles_list:
-    # #     for tile in wall:
-    # #         print(tile.color)
     #
-    # # tiles_list = np.array([white_tiles, green_tiles, red_tiles, blue_tiles, orange_tiles, yellow_tiles])
     # rb_cube = RubikCube(tiles_list)
     #
+    # # ---- Przykładowa konwersja odwrotna - notacja Kociemby -> macierz barw kafelków
     # # rb_cube = convert_from_kociemba('DRLUUBFBRBLURRLRUBLRDDFDLFUFUFFDBRDUBRUFLLFDDBFLUBLRBD')
+    #
     # rb_screen.draw_cube(rb_cube)
     # rb_screen.show()
-    # cv2.waitKey(3000)
+    # cv2.waitKey(1000)
     #
     # cube_kociemba = convert_to_kociemba(rb_cube)
     # moves = kociemba.solve(cube_kociemba)
     # moves_sequence(rb_cube, rb_screen, moves, 250)
-    # cv2.waitKey(3000)
+    # cv2.waitKey(1000)
     #
     # print(f"Lista ruchów: \n {moves}")
 
+
+    # # ------------ TEST NA STATYCZNYM OBRAZIE ------------
+    # test_vision(13)
+
+
     # ------------- UR3 MOVES ---------------
+    #
+    # sim = True
+    # time_step = 0
+    # supervisor = None
+    # motors = None
+    # cube = None
+    # if sim:
+    #     supervisor = Supervisor()
+    #     time_step = int(supervisor.getBasicTimeStep())
+    #
+    #     JOINT_NAMES = [
+    #         'shoulder_pan_joint', 'shoulder_lift_joint', 'elbow_joint',
+    #         'wrist_1_joint', 'wrist_2_joint', 'wrist_3_joint'
+    #     ]
+    #     motors = [supervisor.getDevice(name) for name in JOINT_NAMES]
+    #
+    #     moves_rtde_wb.go_home(supervisor, motors)
+    #     moves_rtde_wb.open_gripper(supervisor)
+    #
+    #     cube = generate_cube(supervisor, size=0.056, x=-0.25, y=0.328, z=0.09)
+    #     generate_table(supervisor, 'PLANSZA_1', x=0, y=0.328, z=0.015, dx=1, dy=0.16, dz=0.03)
+    #     generate_table(supervisor, 'PLANSZA_2', x=0, y=0.272, z=0.044, dx=1, dy=0.05, dz=0.028)
+    #     generate_table(supervisor, 'PLANSZA_3', x=0, y=0.384, z=0.044, dx=1, dy=0.05, dz=0.028)
+    #     generate_table(supervisor, 'PLANSZA_4', x=0.331, y=0.328, z=0.044, dx=0.338, dy=0.062, dz=0.028)
+    #     generate_table(supervisor, 'PLANSZA_5', x=-0.2, y=0.328, z=0.044, dx=0.6, dy=0.062, dz=0.028)
+    #     create_gripper(supervisor)
+    # else:
+    #     moves_rtde.go_home()
+    #     # print(rtde_r.getActualTCPPose())
+    #     moves_rtde.open_gripper()
+    #
+    # colors = [TileColor.WHITE, TileColor.GREEN, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.YELLOW]
+    # joint_mode = False
+    # moves = "D2 R L'"
+    # moves = moves.split()
+    # mv = moves[0]
+    # for i in range(len(moves)):
+    #     if sim:
+    #         robot_move_wb(mv, supervisor, motors, cube, joint_mode)
+    #         act_rad = moves_rtde_wb.rtde_r.getActualQ()
+    #         act_tcp = moves_rtde.rtde_r.getActualTCPPose()
+    #     else:
+    #         robot_move(mv, joint_mode)
+    #         act_rad = moves_rtde.rtde_r.getActualQ()
+    #         act_tcp = moves_rtde.rtde_r.getActualTCPPose()
+    #
+    #     colors = cube_colors(colors, mv)
+    #     print("\nAktualna lista kolorów: ", colors)
+    #
+    #     print(f"\nWykonano ruch: {mv}\nAktualna pozycja TCP : {act_tcp}\nAktualne kąty jointów (rad): {act_rad}")
+    #     next_mv = moves[(i + 1) % len(moves)]
+    #     mv = decide_move_based_on_act_cube_rotation(colors, next_mv)
+    #
+    # if sim:
+    #     while supervisor.step(time_step) != -1:
+    #         moves_rtde_wb.sync_step(supervisor, motors, time_step)
+    #         pass
 
-    sim = True
-    time_step = 0
-    supervisor = None
-    motors = None
-    cube = None
-    if sim:
-        supervisor = Supervisor()
-        time_step = int(supervisor.getBasicTimeStep())
 
-        JOINT_NAMES = [
-            'shoulder_pan_joint', 'shoulder_lift_joint', 'elbow_joint',
-            'wrist_1_joint', 'wrist_2_joint', 'wrist_3_joint'
-        ]
-        motors = [supervisor.getDevice(name) for name in JOINT_NAMES]
+    # ---------- Skrypt testowy na rzeczywistym robocie ----------
+    # test_real_robot()
+    # test_gripper()
+    # robot_move("U", joint_mode=True)
 
-        moves_rtde_wb.go_home(supervisor, motors)
-        moves_rtde_wb.open_gripper(supervisor)
 
-        cube = generate_cube(supervisor, size=0.056, x=-0.25, y=0.328, z=0.09)
-        generate_table(supervisor, 'PLANSZA_1', x=0, y=0.328, z=0.015, dx=1, dy=0.16, dz=0.03)
-        generate_table(supervisor, 'PLANSZA_2', x=0, y=0.272, z=0.044, dx=1, dy=0.05, dz=0.028)
-        generate_table(supervisor, 'PLANSZA_3', x=0, y=0.384, z=0.044, dx=1, dy=0.05, dz=0.028)
-        generate_table(supervisor, 'PLANSZA_4', x=0.331, y=0.328, z=0.044, dx=0.338, dy=0.062, dz=0.028)
-        generate_table(supervisor, 'PLANSZA_5', x=-0.2, y=0.328, z=0.044, dx=0.6, dy=0.062, dz=0.028)
-        create_gripper(supervisor)
-    else:
-        moves_rtde.go_home()
-        # print(rtde_r.getActualTCPPose())
-        moves_rtde.open_gripper()
 
-    colors = [TileColor.WHITE, TileColor.GREEN, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.YELLOW]
-    joint_mode = False
-    moves = "D2 R L'"
-    moves = moves.split()
-    mv = moves[0]
-    for i in range(len(moves)):
-        if sim:
-            robot_move_wb(mv, supervisor, motors, cube, joint_mode)
-            act_rad = moves_rtde_wb.rtde_r.getActualQ()
-            act_tcp = moves_rtde.rtde_r.getActualTCPPose()
-        else:
-            robot_move(mv, joint_mode)
-            act_rad = moves_rtde.rtde_r.getActualQ()
-            act_tcp = moves_rtde.rtde_r.getActualTCPPose()
-
-        colors = cube_colors(colors, mv)
-        print("\nAktualna lista kolorów: ", colors)
-
-        print(f"\nWykonano ruch: {mv}\nAktualna pozycja TCP : {act_tcp}\nAktualne kąty jointów (rad): {act_rad}")
-        next_mv = moves[i + 1]
-        mv = decide_move_based_on_act_cube_rotation(colors, next_mv)
-
-    if sim:
-        while supervisor.step(time_step) != -1:
-            moves_rtde_wb.sync_step(supervisor, motors, time_step)
-            pass
 
 if __name__ == "__main__":
     main()

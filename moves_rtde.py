@@ -154,52 +154,52 @@ def U2(joint_mode, speed=VELOCITY, accel=ACCELERATION):
     move_U(joint_mode, speed, accel, double=True)
 
 
-def moves_U(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False):
+def move_U(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False):
     if not joint_mode:
         rtde_c.moveL(POS_UP, speed, acceleration)
         rtde_c.moveL(POS_UP1, speed, acceleration)
         close_gripper()
 
         rtde_c.moveL(POS_UP, speed, acceleration)
-        rtde_c.moveL(POS_ABOVE, speed, acceleration)
-        rtde_c.moveL(POS_IN, speed, acceleration)
-        open_gripper()
-
-        rtde_c.moveL(POS_ROTATE, speed, acceleration)
-        close_gripper()
-
-        curr_joints = rtde_r.getActualQ()
-        if reverse:
-            curr_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3
-        elif double:
-            curr_joints[5] += np.pi
-            next_pos = POS_ABOVE2
-        else:
-            curr_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1
-
-        rtde_c.moveJ(curr_joints, speed, acceleration)
-        open_gripper()
-
-        rtde_c.moveL(next_pos, speed, acceleration)
-        curr_joints = rtde_r.getActualQ()
-        if reverse:
-            curr_joints[5] += np.pi / 2
-        elif double:
-            curr_joints[5] -= np.pi
-        else:
-            curr_joints[5] -= np.pi / 2
-        rtde_c.moveJ(curr_joints, speed, acceleration)
-        rtde_c.moveL(POS_IN, speed, acceleration)
-        close_gripper()
-
-        rtde_c.moveL(POS_ABOVE, speed, acceleration)
-        rtde_c.moveL(POS_UP, speed, acceleration)
-
-        rtde_c.moveL(POS_UP1, speed, acceleration)
-        open_gripper()
-        rtde_c.moveL(POS_UP, speed, acceleration)
+        # rtde_c.moveL(POS_ABOVE, speed, acceleration)
+        # rtde_c.moveL(POS_IN, speed, acceleration)
+        # open_gripper()
+        #
+        # rtde_c.moveL(POS_ROTATE, speed, acceleration)
+        # close_gripper()
+        #
+        # curr_joints = rtde_r.getActualQ()
+        # if reverse:
+        #     curr_joints[5] -= np.pi / 2
+        #     next_pos = POS_ABOVE3
+        # elif double:
+        #     curr_joints[5] += np.pi
+        #     next_pos = POS_ABOVE2
+        # else:
+        #     curr_joints[5] += np.pi / 2
+        #     next_pos = POS_ABOVE1
+        #
+        # rtde_c.moveJ(curr_joints, speed, acceleration)
+        # open_gripper()
+        #
+        # rtde_c.moveL(next_pos, speed, acceleration)
+        # curr_joints = rtde_r.getActualQ()
+        # if reverse:
+        #     curr_joints[5] += np.pi / 2
+        # elif double:
+        #     curr_joints[5] -= np.pi
+        # else:
+        #     curr_joints[5] -= np.pi / 2
+        # rtde_c.moveJ(curr_joints, speed, acceleration)
+        # rtde_c.moveL(POS_IN, speed, acceleration)
+        # close_gripper()
+        #
+        # rtde_c.moveL(POS_ABOVE, speed, acceleration)
+        # rtde_c.moveL(POS_UP, speed, acceleration)
+        #
+        # rtde_c.moveL(POS_UP1, speed, acceleration)
+        # open_gripper()
+        # rtde_c.moveL(POS_UP, speed, acceleration)
 
     else:
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
@@ -207,46 +207,46 @@ def moves_U(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse
         close_gripper()
 
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
-        open_gripper()
-
-        rtde_c.moveJ(POS_ROTATE_JOINT, speed, acceleration)
-        close_gripper()
-
-        curr_joints = rtde_r.getActualQ()
-        if reverse:
-            curr_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3_JOINT
-        elif double:
-            curr_joints[5] += np.pi
-            next_pos = POS_ABOVE2_JOINT
-        else:
-            curr_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1_JOINT
-
-        rtde_c.moveJ(curr_joints, speed, acceleration)
-        open_gripper()
-
-        rtde_c.moveJ(next_pos, speed, acceleration)
-
-        curr_joints = rtde_r.getActualQ()
-        if reverse:
-            curr_joints[5] += np.pi / 2
-        elif double:
-            curr_joints[5] -= np.pi
-        else:
-            curr_joints[5] -= np.pi / 2
-        rtde_c.moveJ(curr_joints, speed, acceleration)
-        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
-        close_gripper()
-
-        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-
-        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
-        open_gripper()
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+        # rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
+        # rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
+        # open_gripper()
+        #
+        # rtde_c.moveJ(POS_ROTATE_JOINT, speed, acceleration)
+        # close_gripper()
+        #
+        # curr_joints = rtde_r.getActualQ()
+        # if reverse:
+        #     curr_joints[5] -= np.pi / 2
+        #     next_pos = POS_ABOVE3_JOINT
+        # elif double:
+        #     curr_joints[5] += np.pi
+        #     next_pos = POS_ABOVE2_JOINT
+        # else:
+        #     curr_joints[5] += np.pi / 2
+        #     next_pos = POS_ABOVE1_JOINT
+        #
+        # rtde_c.moveJ(curr_joints, speed, acceleration)
+        # open_gripper()
+        #
+        # rtde_c.moveJ(next_pos, speed, acceleration)
+        #
+        # curr_joints = rtde_r.getActualQ()
+        # if reverse:
+        #     curr_joints[5] += np.pi / 2
+        # elif double:
+        #     curr_joints[5] -= np.pi
+        # else:
+        #     curr_joints[5] -= np.pi / 2
+        # rtde_c.moveJ(curr_joints, speed, acceleration)
+        # rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
+        # close_gripper()
+        #
+        # rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
+        # rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+        #
+        # rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+        # open_gripper()
+        # rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
 
 
 def F(joint_mode, speed=VELOCITY, accel=ACCELERATION):

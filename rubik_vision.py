@@ -53,7 +53,7 @@ def extract_square(all_nodes):
 #   -> zmienna pomocnicza, do wypisania przebiegu funkcji
 # WYJŚCIA:
 #   -> wynik oceny: True, jeśli czworokąt jest w przybliżeniu kwadratem
-def check_square_and_color(vertices, img_hsv, eps=0.05, calculations_known=False, basic_conditions=True, prev_calcs=None, print_log=False):
+def check_square_and_color(vertices, img_hsv, eps=0.05, calculations_known=False, basic_conditions=True, prev_calcs=None, print_log=False, draw_img=False, img_to_draw=None):
     if calculations_known:
         if basic_conditions:
             if prev_calcs is not None:
@@ -61,13 +61,21 @@ def check_square_and_color(vertices, img_hsv, eps=0.05, calculations_known=False
                     first_edge = prev_calcs[0]
                     for ed in prev_calcs[1:]:
                        if ed >= eps*first_edge:
-                           return False, True
-                    return True, True
+                           return False, True, prev_calcs
+                    return True, True, prev_calcs
         else:
-            return False, False
-        return False, True
+            return False, False, None
+        return False, True, prev_calcs
 
     else:
+        if print_log and draw_img:
+            if img_to_draw is not None:
+                draw_square(img_to_draw, vertices, [127, 127, 127], thickness=4)
+                cv2.imshow("Kontur po konturze (po uproszczeniu do czworokątów)", img_to_draw)
+                cv2.waitKey(10)
+
+        if print_log:
+            print("\nNowy kontur: ")
         edge_length_diff_list = []
         first_edge_l = None
         edge_mean = 0
@@ -85,9 +93,9 @@ def check_square_and_color(vertices, img_hsv, eps=0.05, calculations_known=False
 
             if len_v1 > 0 and len_v2 > 0:
                 check_perpendicular = np.dot(v1, v2) / (len_v1 * len_v2)
-                angle_rad_correct = (abs(check_perpendicular) > 0.55)
+                angle_rad_incorrect = (abs(check_perpendicular) > 0.55)
 
-                if angle_rad_correct:
+                if angle_rad_incorrect:
                     if print_log:
                         print(f"Odrzucono: Kąt przy wierzchołku {i} zbyt odchylony od "
                               f"90 stopni (cos = {round(check_perpendicular, 3)})")
@@ -122,14 +130,16 @@ def check_square_and_color(vertices, img_hsv, eps=0.05, calculations_known=False
 
         char_points = char_square_points(vertices)
         char_points = [[tuple(point) for point in char_points]]
-        c = colors_mean(img_hsv, char_points, 5)
-        if not is_color_correct(c[0]):
+        colors = colors_mean(img_hsv, char_points, 5)
+        if not is_color_correct(colors):
             return False, False, None
 
         for el in edge_length_diff_list[1:]:
             if el >= eps * first_edge_l:
                 return False, True, edge_length_diff_list
 
+        if print_log:
+            print("Warunki spełnione\n")
         return True, True, edge_length_diff_list
 
 
@@ -293,7 +303,7 @@ def char_square_points(nodes, only_mid=False):
 
 def tile_length_approx(nodes):
     tile_len = 0
-    for i in len(nodes):
+    for i in range(len(nodes)):
         node1 = nodes[i % 4]
         node2 = nodes[(i+1) % 4]
         tile_len += np.linalg.norm(node1 - node2)
@@ -366,9 +376,19 @@ def is_color_correct(hsv):
     )
 
 
-def draw_square(img, vertices):
+def draw_square(img, vertices, color=None, thickness=1):
+    if color is None:
+        color = [0, 0, 0]
     for sq_num in range(4):
-        cv2.line(img, vertices[sq_num % 4], vertices[(sq_num+1) % 4], [0, 0, 0], 1)
+        cv2.line(img, vertices[sq_num % 4], vertices[(sq_num+1) % 4], color, thickness)
+
+
+def draw_contour(img, vertices, color=None, thickness=1):
+    if color is None:
+        color = [0, 0, 0]
+    for sq_num in range(len(vertices)):
+        cv2.line(img, vertices[sq_num % len(vertices)][0], vertices[(sq_num+1) % len(vertices)][0], color, thickness)
+
 
 
 def borders_2_3(dist_arr_classified, dist_arr, min_dist, b3, base_vect, midpoints, tol, min_idx=0):
@@ -396,8 +416,8 @@ def borders_2_3(dist_arr_classified, dist_arr, min_dist, b3, base_vect, midpoint
 
 def recover_lost_squares(mid_points, img, im_HSV, edge_length, find_area_k=2.25, print_logs=False):
     if len(mid_points) <= 3:
-        print("Za mało punktów")
-        raise Exception("Zbyt mało wykrytych kafelków do rekonstrukcji")
+        raise Exception(f"Zbyt mało wykrytych kafelków do rekonstrukcji: {len(mid_points)}")
+
     mid_array = np.array(mid_points)
     mid_points_idx = sort_by_y(mid_array)
     mid_array = np.array(mid_array[mid_points_idx])
@@ -431,6 +451,9 @@ def recover_lost_squares(mid_points, img, im_HSV, edge_length, find_area_k=2.25,
             min_dist = np.mean(dist_sorted[:min_num])
         else:
             min_dist = edge_length
+            min_dist *= 1.2     # korekta wynikajaca z faktu, że aproksymacja długością krawędzi konturu jest zaniżona
+                                # (gdyż wskutek operacji upraszczania konturóœ, te mają rozmiar zawsze mniejszy od
+                                # rozmiaru kafelka)
         max_dist = int(max(dist_sorted[dist_sorted != np.inf]))
         if max_dist > 3.5 * min_dist:
             longest = np.argwhere(dist_arr == max_dist)
@@ -795,10 +818,13 @@ def recover_lost_squares(mid_points, img, im_HSV, edge_length, find_area_k=2.25,
     return mid_points
 
 
-def detect_wall(file_path, wall_deg=0, print_logs=False):
-
+def detect_wall(file_path_or_img, wall_deg=0, print_logs=False):
     # ----------- Wstępne przetwarzanie obrazu -----------
-    im = cv2.imread(file_path)
+    if isinstance(file_path_or_img, str):
+        im = cv2.imread(file_path_or_img)
+    elif isinstance(file_path_or_img, np.ndarray):
+        im = file_path_or_img
+
     im_size = 720
 
     im = cv2.resize(im, [im_size, int(im_size * (im.shape[0]/im.shape[1]))])
@@ -807,16 +833,25 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
     img_colors_detected = im.copy()
 
     gray_img = cv2.cvtColor(im, cv2.COLOR_BGR2GRAY)
-    gray_img = cv2.GaussianBlur(gray_img, (7, 7), 0)
+    gray_img = cv2.GaussianBlur(gray_img, (3, 3), 0)
 
     im_HSV = cv2.cvtColor(im, cv2.COLOR_BGR2HSV)
 
-    edges = cv2.Canny(gray_img, 0, 80)
+    edges = cv2.Canny(gray_img, 20, 65)
 
-    k = cv2.getStructuringElement(cv2.MORPH_RECT, (5, 5))
+    k = cv2.getStructuringElement(cv2.MORPH_RECT, (9, 9))
     closed = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, k)
 
     contours, _ = cv2.findContours(closed, cv2.RETR_TREE, cv2.CHAIN_APPROX_NONE)
+
+    # Fragment do wyrysowania wszystkich konturów
+
+    for c in contours:
+        draw_contour(img_tiles_found, c, color=[80, 80, 80], thickness=2)
+        cv2.imshow("Wszystkie kontury: ", img_tiles_found)
+        cv2.waitKey(500)
+
+    cv2.waitKey(10000)
 
     perimeter_list = []
     for i in range(len(contours)):
@@ -826,11 +861,12 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
 
     # ----------- Grupowanie konturów -----------
     repeat_num = 1
-    min_diff = 15
+    min_diff = 5
+    min_diff_start = min_diff
     group_found = False
     correct_contours_groups_combined = []
-    min_group_size = 2
-    max_group_size = 22
+    min_group_size = 6
+    max_group_size = 12
     max_repeat_num = 10
     while not group_found:
         grouped_squares = group_contour_perimeters(perimeter_list, min_diff)
@@ -852,13 +888,12 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
                 if repeat_num <= 5:
                     min_diff += 2
                 elif repeat_num == 6:
-                    min_diff = 14
+                    min_diff = min_diff_start - 1
                 else:
                     min_diff -= 1
 
     if print_logs:
         print("\nLista konturów o obwodzie zbliżonym do obwodu kafelka: \n", correct_contours_groups_combined, "\n")
-
 
     # ----------- Poszukiwanie konturów kwadratowych -----------
     repeat_num = 1
@@ -879,6 +914,7 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
                 if len(contour_approx) < 4 or len(contour_approx) > 7:
                     false_squares.append(cont[0])
                     flag = True
+                    prev_calcs.append([False, False, None])
                 if not flag:
                     contour_approx = extract_square(contour_approx)
                     contour_approxes.append(contour_approx)
@@ -886,13 +922,15 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
                     contour_approxes.append(None)
             else:
                 contour_approx = contour_approxes[cont_i]
+                if contour_approx is None:
+                    flag = True
             if not flag:
                 if repeat_num == 1:
-                    is_square, cond, edge_diffs = check_square_and_color(contour_approx, im_HSV, 0.1 * repeat_num, calculations_known=False)
+                    is_square, cond, edge_diffs = check_square_and_color(contour_approx, im_HSV, 0.1 * repeat_num, calculations_known=False, print_log=print_logs, draw_img=False, img_to_draw=img_tiles_found)
                     prev_calcs.append([is_square, cond, edge_diffs])
                 else:
-                    _, bc, pc = prev_calcs[cont_i][0]
-                    is_square, _, _ = check_square_and_color(contour_approx, im_HSV, 0.1 * repeat_num, calculations_known=True, basic_conditions=bc, prev_calcs=pc)
+                    _, bc, pc = prev_calcs[cont_i]
+                    is_square, _, _ = check_square_and_color(contour_approx, im_HSV, 0.1 * repeat_num, calculations_known=True, basic_conditions=bc, prev_calcs=pc, print_log=print_logs, draw_img=False, img_to_draw=img_tiles_found)
                 contour_approx = contour_approx.reshape(len(contour_approx), 2)
                 if is_square:
                     squares_detected.append(contour_approx)
@@ -906,7 +944,6 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
             break
         repeat_num += 1
 
-
     if print_logs:
         print("\nWspółrzędne wierzchołków wykrytych kafelków: ")
         it = 1
@@ -916,15 +953,6 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
             it += 1
 
         cv2.imshow("Kafelki - wykryte kontury", img_tiles_found)
-
-    # ----- Fragment do wyrysowania wszystkich konturów -----
-    # j = 0
-    # for square in squares:
-    #     print("sq: ", square)
-    #     for el in square:
-    #         img_2[el[0][1], el[0][0]] = [127, 127, 127]
-    #     cv2.waitKey(1)
-    #     j += 1
 
     prev_mids = []
     tile_len = 0
@@ -938,7 +966,7 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
     if all_mids is None:
         raise Exception("Nie wykryto kafelków")
     if len(all_mids) != 9:
-        raise Exception("Niepoprawna liczba wykrytych kafelków")
+        raise Exception(f"Niepoprawna liczba wykrytych kafelków: {len(all_mids)}")
     all_mids = all_mids[sort_by_y(all_mids)]
     all_mids_sorted = []
     for i in range(0, 9, 3):
@@ -1023,14 +1051,18 @@ def detect_wall(file_path, wall_deg=0, print_logs=False):
     return tile_colors
 
 
-img_nr = 4
+# ------------- Kod do testów dla każdej ścianki z osobna ------------
+#
+# img_nr = 11
 # tc = detect_wall(f'photos/{img_nr}/image0.jpeg', 3, print_logs=True)
 # tc = detect_wall(f'photos/{img_nr}/image1.jpeg', 3, print_logs=True)
 # tc = detect_wall(f'photos/{img_nr}/image2.jpeg', 3, print_logs=True)
 # tc = detect_wall(f'photos/{img_nr}/image3.jpeg', 3, print_logs=True)
 # tc = detect_wall(f'photos/{img_nr}/image4.jpeg', 3, print_logs=True)
 # tc = detect_wall(f'photos/{img_nr}/image5.jpeg', 3, print_logs=True)
-#
+
+tc = detect_wall("cam_images/wall_11.jpg", 0, print_logs=True)
+
 # print("\nKolory kafelków: ", tc)
 
 cv2.waitKey(0)
