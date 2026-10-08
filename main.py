@@ -1,6 +1,7 @@
 import cv2
 import numpy as np
 
+import rubik_vision
 from rtde_config import rtde_r, rtde_c, rtde_i_o
 from rubik_screen import RubikScreen
 from rubik_tile import RubikTile
@@ -19,8 +20,7 @@ import threading
 import kociemba
 import time
 
-from rubik_vision import detect_wall, rotate_wall
-
+from rubik_vision import detect_wall, rotate_wall, glob_tiles_list
 
 def test_vision(tests_nr, tests_chosen=None):
     wall_deg_list = [0 for i in range(6)]
@@ -29,6 +29,7 @@ def test_vision(tests_nr, tests_chosen=None):
 
     if tests_chosen is None:
         tests = [i+1 for i in range(tests_nr)]
+
     else:
         tests = tests_chosen.copy()
 
@@ -543,6 +544,8 @@ def main():
     # tile_colors_5 = detect_wall(f'cam_images/wall_4.jpg', wall_deg_list[4])
     # tile_colors_6 = detect_wall(f'cam_images/wall_5.jpg', wall_deg_list[5])
 
+
+    # ------------ SYSTEM WIZYJNY ----------------
     pipeline = rs.pipeline()
     conf = rs.config()
 
@@ -552,59 +555,20 @@ def main():
     # Uruchomienie kamery
     pipeline.start(conf)
 
-    # ----------- TEST KAMERY ---------------
+    # --------------- TEST KAMERY -----------------
     # test_camera(pipeline, zoom=2.0, y_up_offset=200, y_down_offset=40, x_left_offset=180, x_right_offset=180)
 
-    walls_scanned = 0
-    time_interval = 2.0
     wall_deg_list = [0, 0, 0, 0, 0, 1]
-    scan_time = time.time()
-    tile_colors_list = []
 
-    while walls_scanned < 6:
-        # Pobranie obrazu z kamery
-        frames = pipeline.wait_for_frames()
-        col_frame = frames.get_color_frame()
-        if not col_frame or col_frame is None:
-            print("Błąd frames.get_color_frame()")
-            continue
+    def camera_cap(walls_scanned, wall_degs):
+        rubik_vision.scan_wall_with_cam(pipeline, walls_scanned, wall_degs)
 
-        # Konwersja klatki wideo na format macierzy Numpy
-        frame = np.asanyarray(col_frame.get_data())
+    try:
+        moves_rtde.move_to_camera(camera_cap, wall_deg_list, speed=0.5, acceleration=0.5)
+    except Exception as e:
+        print("Błąd", e)
 
-        y_up_offset = 200
-        y_down_offset = 40
-        x_left_offset = 180
-        x_right_offset = 180
-
-        h, w, _ = frame.shape
-        start_y, end_y = int(h / 2 - y_up_offset), int(h / 2 + y_down_offset)
-        start_x, end_x = int(w / 2 - x_left_offset), int(w / 2 + x_right_offset)
-
-        frame_cut = frame[start_y:end_y, start_x:end_x]
-        frame_detailed = cv2.resize(frame_cut, (0, 0), fx=2.0, fy=2.0, interpolation=cv2.INTER_CUBIC)
-
-        time_lapse = time.time() - scan_time
-        err = False
-        if time_lapse >= time_interval:
-            temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
-            cv2.imwrite(temp_file_name, frame_detailed)
-            print(f"Analiza ścianki nr: {walls_scanned}")
-            try:
-                colors = detect_wall(frame_detailed, wall_deg=wall_deg_list[walls_scanned])
-                tile_colors_list.append(colors)
-                print(f"Zeskanowano ściankę nr {walls_scanned}\n")
-
-                walls_scanned += 1
-                scan_time = time.time()
-            except Exception as e:
-                err = True
-                print(f"Błąd analizy: {e}\n")
-        else:
-            cv2.putText(frame, f"Skan za: {round(time_interval - time_lapse, 1)}s (Zeskanowano {walls_scanned}/6)",
-                        (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
-            cv2.imshow("Obraz z kamery", frame_detailed)
-            cv2.waitKey(1)
+    print(glob_tiles_list)
 
     pipeline.stop()
     cv2.destroyAllWindows()

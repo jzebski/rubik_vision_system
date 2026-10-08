@@ -214,17 +214,17 @@ def move_U(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=
         # rtde_c.moveJ(POS_ROTATE_JOINT, speed, acceleration)
         # close_gripper()
         #
-        # curr_joints = rtde_r.getActualQ()
-        # if reverse:
-        #     curr_joints[5] -= np.pi / 2
-        #     next_pos = POS_ABOVE3_JOINT
-        # elif double:
-        #     curr_joints[5] += np.pi
-        #     next_pos = POS_ABOVE2_JOINT
-        # else:
-        #     curr_joints[5] += np.pi / 2
-        #     next_pos = POS_ABOVE1_JOINT
-        #
+        curr_joints = rtde_r.getActualQ()
+        if reverse:
+            curr_joints[5] -= np.pi / 2
+            next_pos = POS_ABOVE3_JOINT
+        elif double:
+            curr_joints[5] += np.pi
+            next_pos = POS_ABOVE2_JOINT
+        else:
+            curr_joints[5] += np.pi / 2
+            next_pos = POS_ABOVE1_JOINT
+
         # rtde_c.moveJ(curr_joints, speed, acceleration)
         # open_gripper()
         #
@@ -1028,3 +1028,27 @@ def D_prim(speed=VELOCITY, acceleration=ACCELERATION):
 
 def D2(speed=VELOCITY, acceleration=ACCELERATION):
     pass
+
+from rubik_vision import scan_wall_with_cam
+POS_CAM = [0.3964, 0.1331, 0.0788, 1.345, 2.422, 2.613]
+POS_CAM_JOINT = [-0.042, -2.072, -0.5866, -2.072, 3.195, 2.5454]
+
+def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=ACCELERATION):
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
+    print("1")
+    camera_callback(0, wall_deg_list)
+    print("2")
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    print("3")
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    print("4")
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
+    print("6")
+    camera_callback(0, wall_deg_list)
+    print("7")
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    print("8")
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    print("9")
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
+    print("10")
