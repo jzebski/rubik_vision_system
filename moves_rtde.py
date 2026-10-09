@@ -1,5 +1,9 @@
+import time
+
 import numpy as np
 from rtde_config import rtde_c, rtde_r, rtde_i_o
+
+from rubik_vision import glob_tiles_list
 
 
 POS_HOME = [-1.5708, -1.7453, -1.0472, -1.9199, 1.5708, 0]
@@ -1034,21 +1038,114 @@ POS_CAM = [0.3964, 0.1331, 0.0788, 1.345, 2.422, 2.613]
 POS_CAM_JOINT = [-0.042, -2.072, -0.5866, -2.072, 3.195, 2.5454]
 
 def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=ACCELERATION):
-    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
-    print("1")
-    camera_callback(0, wall_deg_list)
-    print("2")
+    sleep_time = 15
+
+    # Ścianka U
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    print("3")
     rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
-    print("4")
-    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
-    print("6")
-    camera_callback(0, wall_deg_list)
-    print("7")
+    close_gripper()
+
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    print("8")
-    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
-    print("9")
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
-    print("10")
+    camera_callback(0, wall_deg_list)
+    print("Zeskanowano ściankę U")
+    print(glob_tiles_list)
+    print("")
+
+    time.sleep(sleep_time)
+    print("xd")
+    time.sleep(sleep_time)
+
+    # Ścianka F
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    open_gripper()
+
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_BACK_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_BACK_DOWN_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration)
+    close_gripper()
+
+    rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
+    success = camera_callback(1, wall_deg_list)
+    print("Zeskanowano ściankę F")
+    if not success:
+        print("Błąd skanowania")
+        return False
+
+    time.sleep(sleep_time)
+
+     # Ścianka R
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    open_gripper()
+
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration)
+    close_gripper()
+
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
+    camera_callback(2, wall_deg_list)
+    print("Zeskanowano ściankę R")
+    time.sleep(sleep_time)
+
+     # Ścianka B
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration)
+    open_gripper()
+
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP1B_JOINT, speed, acceleration)
+    close_gripper()
+
+    rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
+    camera_callback(3, wall_deg_list)
+    print("Zeskanowano ściankę B")
+    time.sleep(sleep_time)
+
+    # Ścianka L
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    open_gripper()
+
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration)
+    close_gripper()
+
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
+    camera_callback(4, wall_deg_list)
+    print("Zeskanowano ściankę L")
+    time.sleep(sleep_time)
+
+    # Ścianka D
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration)
+    open_gripper()
+
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_BACK_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_BACK_DOWN_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration)
+    close_gripper()
+
+    rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
+    camera_callback(5, wall_deg_list)
+    print("Zeskanowano ściankę D")
+    time.sleep(sleep_time)
+
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    open_gripper()
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)

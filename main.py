@@ -15,8 +15,6 @@ from rubik_webots import Supervisor, Motor, generate_table, generate_cube, creat
 
 import pyrealsense2 as rs
 
-import math
-import threading
 import kociemba
 import time
 
@@ -564,7 +562,9 @@ def main():
         rubik_vision.scan_wall_with_cam(pipeline, walls_scanned, wall_degs)
 
     try:
-        moves_rtde.move_to_camera(camera_cap, wall_deg_list, speed=0.5, acceleration=0.5)
+        success_flag = moves_rtde.move_to_camera(camera_cap, wall_deg_list, speed=0.5, acceleration=0.5)
+        if not success_flag:
+            print("Kończenie pracy robota")
     except Exception as e:
         print("Błąd", e)
 
@@ -677,8 +677,6 @@ def main():
     # test_real_robot()
     # test_gripper()
     # robot_move("U", joint_mode=True)
-
-
 
 
 if __name__ == "__main__":
