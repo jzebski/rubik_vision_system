@@ -180,7 +180,7 @@ def check_color_uniformity_hsv(col_mean, col_std, h_std_max=15, s_std_max=35, v_
         return h_std < h_std_max and s_std < s_std_max and v_std < v_std_max
 
 
-def check_color_uniformity(col_std, r_std_max=15, g_std_max=15, b_std_max=15):
+def check_color_uniformity(col_std, r_std_max=14, g_std_max=14, b_std_max=14):
     r_std, g_std, b_std = col_std
     std_sum = r_std + g_std + b_std
     return r_std < r_std_max and g_std < g_std_max and b_std < b_std_max, std_sum
@@ -442,14 +442,27 @@ def is_color_correct(hsv):
     s = hsv[0][1]
     v = hsv[0][2]
     return (
-            (s < 65 and v > 135) or
+            (s < 65 and s > 15 and v > 135 and v < 215) or
+            (v > 245) or
             ((h < 1 or h > 165) and s > 100 and v > 100) or
-            (1 <= h < 21 and s > 100 and v > 100) or
-            (21 <= h < 40 and s > 80 and v > 100) or
+            (1 <= h < 21 and s > 80 and v > 100) or
+            (21 <= h < 40 and s > 65 and v > 100) or
             (40 <= h < 85 and s > 80 and v > 60) or
             (90 <= h < 130 and s > 100 and v > 60)
     )
 
+def is_color_in_range(hsv):
+    h = hsv[0][0]
+    s = hsv[0][1]
+    v = hsv[0][2]
+    return (
+            (s < 65 and v > 135) or
+            ((h < 1 or h > 165) and s > 100 and v > 100) or
+            (1 <= h < 21 and s > 80 and v > 100) or
+            (21 <= h < 40 and s > 65 and v > 100) or
+            (40 <= h < 85 and s > 80 and v > 60) or
+            (90 <= h < 130 and s > 100 and v > 60)
+    )
 
 # FUNKCJA umożliwiająca narysowanie kwadratowego konturu
 def draw_square(img, vertices, color=None, thickness=1):
@@ -473,7 +486,13 @@ def draw_contour(img, vertices, color=None, thickness=1):
 
 
 # FUNKCJA do skutecznej klasyfikacji odległości pomiędzy 2 i 3 oraz 3 i 4 w macierzy dystansów
-def borders_2_3_4(dist_arr_classified, dist_arr, min_dist, b3, b4, base_vect, midpoints, tol=0.12, min_idx=0):
+def borders_2_3_4(dist_arr_classified, dist_arr, min_dist, b3, b4, base_vect, midpoints, tol=0.12, min_idx=0, print_logs=False):
+    if print_logs:
+        print("\nWejściowa macierz klas odległości (klas. 2, 3, 4): \n")
+        print(dist_arr_classified)
+        print("\nWejściowa macierz odległości (klas. 2, 3, 4): \n")
+        print(dist_arr)
+
     new_dist_arr_classified = dist_arr_classified.copy()
     rows, cols = np.indices(new_dist_arr_classified.shape)
     mask_idx = (rows >= min_idx) & (cols >= min_idx)
@@ -503,29 +522,36 @@ def borders_2_3_4(dist_arr_classified, dist_arr, min_dist, b3, b4, base_vect, mi
     mask_res_23 = is_perpendicular | is_parallel
     mask_res_34 = is_ang_45_degrees
 
-    # print(min_dist)
-    # print(np.abs(check_perpendicular))
-    # print(np.abs(check_parallel))
-    # print(is_perpendicular)
-    # print(is_parallel)
-    # print(mask_res_23)
-    # print(mask_all_23)
-    # print(mask_dist_23)
-    # print(mask_all_34)
-    # print(mask_res_34)
+    if print_logs:
+        print("\nMin_dist: ", min_dist)
+        print("Tolerancja ", tol)
+        print("Wektor bazowy: ", base_vect)
+        print("\nMacierz prostopadłości: \n", np.abs(check_perpendicular))
+        print("\nMacierz równoległości: \n", np.abs(check_parallel))
+        print("\nMacierz prostopadłości - True/False: \n", is_perpendicular)
+        print("\nMacierz równoległości - True/False: \n", is_parallel)
+        print("\nMacierz wynikowa: czy prostopadła/równoległa: \n", mask_res_23)
+        print("\nMacierz wszystkich elementów klasy 2 i 3: \n", mask_all_23)
+        print("\nMacierz elementów klasy 2 i 3 (tylko na podstawie odległości): \n", mask_dist_23)
+        print("\nMacierz wynikowa: czy kąt = 45 stopni (dla klas 3 i 4): \n", mask_res_34)
+        print("\nMacierz wszystkich elementów klasy 3 i 4: \n", mask_all_34)
+        print("\nMacierz elementów klasy 3 i 4 (tylko na podstawie odległości): \n", mask_dist_34)
 
     new_dist_arr_classified[(mask_all_23 & ~mask_res_23) | (mask_all_34 & ~mask_res_34)] = 3
     new_dist_arr_classified[mask_all_23 & mask_res_23] = 2
     new_dist_arr_classified[mask_all_34 & mask_res_34] = 4
 
-    # print(new_dist_arr_classified)
-
     return new_dist_arr_classified
 
 
-
 # FUNKCJA do skutecznej klasyfikacji odległości pomiędzy 1 i 2
-def borders_1_2(dist_arr_classified, dist_arr, min_dist, b2, base_vect, midpoints, tol=0.15, min_idx=0):
+def borders_1_2(dist_arr_classified, dist_arr, min_dist, b2, base_vect, midpoints, tol=0.15, min_idx=0, print_logs=False):
+    if print_logs:
+        print("\nWejściowa macierz klas odległości (klas. 1, 2): \n")
+        print(dist_arr_classified)
+        print("\nWejściowa macierz odległości (klas. 2, 3, 4): \n")
+        print(dist_arr)
+
     new_dist_arr_classified = dist_arr_classified.copy()
     rows, cols = np.indices(new_dist_arr_classified.shape)
     mask_idx = (rows >= min_idx) & (cols >= min_idx)
@@ -548,14 +574,32 @@ def borders_1_2(dist_arr_classified, dist_arr, min_dist, b2, base_vect, midpoint
 
     mask_res = is_perpendicular | is_parallel
 
+    if print_logs:
+        print("\nMin_dist: ", min_dist)
+        print("Tolerancja ", tol)
+        print("Wektor bazowy: ", base_vect)
+        print("\nMacierz prostopadłości: \n", np.abs(check_perpendicular))
+        print("\nMacierz równoległości: \n", np.abs(check_parallel))
+        print("\nMacierz prostopadłości - True/False: \n", is_perpendicular)
+        print("\nMacierz równoległości - True/False: \n", is_parallel)
+        print("\nMacierz wynikowa: czy prostopadła/równoległa: \n", mask_res)
+        print("\nMacierz wszystkich elementów klasy 1 i 2: \n", mask_all)
+        print("\nMacierz elementów klasy 1 i 2 (tylko na podstawie odległości): \n", mask_dist)
+
     new_dist_arr_classified[mask_all & mask_res] = 2
     new_dist_arr_classified[mask_all & ~mask_res] = 1
+
     return new_dist_arr_classified
 
 
-
 # FUNKCJA do skutecznej klasyfikacji odległości pomiędzy odległościami 0 i 1
-def borders_0_1(dist_arr_classified, dist_arr, min_dist, b1, base_vect, midpoints, tol=0.30, min_idx=0):
+def borders_0_1(dist_arr_classified, dist_arr, min_dist, b1, base_vect, midpoints, tol=0.30, min_idx=0, print_logs=False):
+    if print_logs:
+        print("\nWejściowa macierz klas odległości (klas. 0, 1): \n")
+        print(dist_arr_classified)
+        print("\nWejściowa macierz odległości (klas. 2, 3, 4): \n")
+        print(dist_arr)
+
     new_dist_arr_classified = dist_arr_classified.copy()
     rows, cols = np.indices(new_dist_arr_classified.shape)
     mask_idx = (rows >= min_idx) & (cols >= min_idx)
@@ -578,18 +622,26 @@ def borders_0_1(dist_arr_classified, dist_arr, min_dist, b1, base_vect, midpoint
 
     mask_res = is_perpendicular | is_parallel
 
+    if print_logs:
+        print("\nMin_dist: ", min_dist)
+        print("Tolerancja ", tol)
+        print("Wektor bazowy: ", base_vect)
+        print("\nMacierz prostopadłości: \n", np.abs(check_perpendicular))
+        print("\nMacierz równoległości: \n", np.abs(check_parallel))
+        print("\nMacierz prostopadłości - True/False: \n", is_perpendicular)
+        print("\nMacierz równoległości - True/False: \n", is_parallel)
+        print("\nMacierz wynikowa: czy prostopadła/równoległa: \n", mask_res)
+        print("\nMacierz wszystkich elementów klasy 1 i 2: \n", mask_all)
+        print("\nMacierz elementów klasy 1 i 2 (tylko na podstawie odległości): \n", mask_dist)
+
     new_dist_arr_classified[mask_all & mask_res] = 0
     new_dist_arr_classified[mask_all & ~mask_res] = 1
+
     return new_dist_arr_classified
 
 
 # FUNKCJA umożliwiająca wyświetlenie wielu obrazów w jednym oknie o zadanym rozmiarze
 def disp_all_imgs_in_window(list_imgs, win_size=(2,5)):
-    def to_bgr(img):
-        if len(img.shape) == 2:
-            return cv2.cvtColor(img, cv2.COLOR_GRAY2BGR)
-        return img
-
     target_size = (280, 280)
     list_imgs = [cv2.resize(img, target_size) for img in list_imgs]
 
@@ -648,7 +700,7 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
             max_dist = min_dist
         else:
             max_dist = int(max(dist_sorted[dist_sorted != np.inf]))
-        if max_dist > 3.5 * min_dist:
+        if max_dist > 2.5 * min_dist:
             longest = np.argwhere(dist_arr == max_dist)
             second_longest = np.argwhere(dist_arr == max(dist_arr[dist_arr < max_dist]))
             if longest.shape != (2, 2):
@@ -656,18 +708,24 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
                 longest = longest[0:2, :]
             longest_idx = np.unique(longest)
             second_longest_idx = np.unique(second_longest)
-            idx_to_remove = np.intersect1d(second_longest_idx, longest_idx)[0]
+            idx_to_remove = np.intersect1d(second_longest_idx, longest_idx)
+            if len(idx_to_remove) > 0:
+                idx_to_remove = idx_to_remove[0]
+            else:
+                break
             dist_arr = np.delete(dist_arr, idx_to_remove, axis=0)
             dist_arr = np.delete(dist_arr, idx_to_remove, axis=1)
             dist_arr_inf = np.where(dist_arr == 0, np.inf, dist_arr)
             mid_points = np.delete(mid_points, idx_to_remove, axis=0)
+
             if print_logs:
                 print("Po poprawce: \n", dist_arr, "\n")
+                print("Środki kafelków: \n", mid_points, "\n")
         else:
             break
     if print_logs:
         print(f"Szacunkowa długość krawędzi kafelka: {min_dist:2f} \n")
-    borders = [0, 1.25, 1.75, 2.22, 2.55, img.shape[0], np.inf]
+    borders = [0, 1.26, 1.85, 2.22, 2.55, img.shape[0], np.inf]
 
     # -------------------- OZNACZENIA KLAS ---------------------
     # klasa 0 - obok siebie
@@ -689,7 +747,7 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
     if len(zero_dist) == 0:
         too_small = True
     elif len(zero_dist) > 0:
-        if len(zero_dist[0]) < 2:
+        if len(zero_dist[0]) <= 4:
             too_small = True
 
     if too_small:
@@ -700,9 +758,16 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
         dir_vect //= (2 * len(contours))
     else:
         dir_vect = mid_points[zero_dist[0][0]] - mid_points[zero_dist[0][1]]
-    dist_arr_classified = borders_2_3_4(dist_arr_classified, dist_arr, min_dist, borders[3], borders[4], dir_vect, mid_points)
+
+    dir_vect = np.array([max(dir_vect), int(0.05 * max(dir_vect))])
+
+    dist_arr_classified = borders_2_3_4(dist_arr_classified, dist_arr, min_dist, borders[3], borders[4], dir_vect,
+                                        mid_points)
+
     dist_arr_classified = borders_1_2(dist_arr_classified, dist_arr, min_dist, borders[2], dir_vect, mid_points)
+
     dist_arr_classified = borders_0_1(dist_arr_classified, dist_arr, min_dist, borders[1], dir_vect, mid_points)
+
     if print_logs:
         print("Macierz klas odległości między środkami kafelków - zaktualizowana: \n", dist_arr_classified)
 
@@ -742,7 +807,6 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
                     if new_s:
                         new_points.append(s)
 
-
                 # ---------- Kod pomocniczy do wyświetlenia wszystkich znalezionych środkow w danym momencie ----------
                 # for mid in mid_points:
                 #     for m in range(5):
@@ -761,9 +825,9 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
                 while len(mid_points) < 4:
                     while not new_point_found:
                         new_point_found = False
-                        if ((check_nr % 2) == 0 and check_nr < 6):
+                        if (check_nr % 2) == 0 and check_nr < 6:
                             diff = (improve_fact * dir_vect).astype('int')
-                        elif ((check_nr % 2) == 1 and check_nr < 6):
+                        elif (check_nr % 2) == 1 and check_nr < 6:
                             diff = (improve_fact * np.array([-dir_vect[1], dir_vect[0]])).astype('int')
                         else:
                             raise Exception("Poszukiwanie kafelków nieudane - sprawdzono wszystkie możliwości")
@@ -778,9 +842,8 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
                         if start_len > 1:
                             char_points1 = char_square_points_from_center(new_p2, min_dist)
                         else:
-                            char_points = char_square_points_from_center(new_p2, 0.5 * min_dist)
+                            char_points1 = char_square_points_from_center(new_p2, 0.5 * min_dist)
 
-                        char_points1 = char_square_points_from_center(new_p2, min_dist)
                         char_points = [char_points0, char_points1]
                         tests_passed = [0, 0]
                         rgb_std_sum = [0, 0]
@@ -853,6 +916,7 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
                         check_nr += 1
 
                     mid_points = np.vstack((mid_points, new_point))
+
                     dist_arr = []
                     it = 0
                     for mid in mid_points:
@@ -1017,123 +1081,147 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
                 # o x x     x x x     x x o     o o o)
 
                 if 4 not in dist_arr_classified and (np.sum((dist_arr_classified == 2).astype('int')) == 4) and (np.sum((dist_arr_classified == 3).astype('int')) == 4):
-                    if print_logs:
-                        print("\nZnaleziono 6 punktów")
-                        print("...")
-                        print(mid_points)
-
-                    opposite_tiles = np.argwhere(dist_arr_classified == 2)
-                    opposite_tiles = np.unique(np.sort(opposite_tiles, axis=1), axis=0)
-                    neighbors = np.unique(np.argwhere(dist_arr_classified[opposite_tiles[0, 0], :] == 0))
-                    if print_logs:
-                        print("Przeciwległe środki: ", opposite_tiles)
-                        print("Sąsiednie środki (wzdłuż dłuższej krawędzi): ", neighbors)
-                    first = None
-                    for n in neighbors:
-                        if n in opposite_tiles[1]:
-                            first = n
-
-                    next_to_tiles = [[opposite_tiles[0, 0], first], [opposite_tiles[0, 1],
-                                                                     np.setdiff1d(opposite_tiles[1], first)[0]]]
-                    next_to_tiles = np.array(next_to_tiles).astype(int)
-                    if print_logs:
-                        print("Sąsiednie środki (we właściwej kolejności): ", next_to_tiles)
-                    mp = mid_points[next_to_tiles]
-                    diff = []
-                    for layer in mp:
-                        diff.append(layer[1] - layer[0])
-
-                    mp = np.reshape(mp, (4, 2))
-                    new1_p1 = mp[0] - diff[0]
-                    new1_p3 = mp[2] - diff[1]
-                    new1_p2 = half_point(new1_p1, new1_p3)
-                    new2_p1 = mp[1] + diff[0]
-                    new2_p3 = mp[3] + diff[1]
-                    new2_p2 = half_point(new2_p1, new2_p3)
-                    new_p1 = np.array([new1_p1, new1_p2, new1_p3])
-                    if print_logs:
-                        print("\nKandydat na krawędź nr 1: \n", new_p1)
-                    new_p2 = np.array([new2_p1, new2_p2, new2_p3])
-                    if print_logs:
-                        print("\nKandydat na krawędź nr 2: \n", new_p2)
-
-                    tests_passed_p1 = 0
-                    rgb_std_sum_1 = 0
-                    for points in new_p1:
-                        if start_len > 1:
-                            char_points = char_square_points_from_center(points, min_dist)
-                        else:
-                            char_points = char_square_points_from_center(points, 0.5 * min_dist)
-
-                        # --------- Kod pomocniczy do wyrysowania konturu wewnętrznego do ----------
-                        # -------------- weryfikacji jego położenia na kafelku kostki --------------
-                        # print("cont 1: ", np.array([[m.tolist() for m in char_points[1:]]]))
-                        # draw_contour(img_rgb, np.array([[m.tolist() for m in char_points[1:]]]))
-
-                        hsv_mean, _ = colors_mean_std_minmax_in_circuit(im_HSV, char_points[1:])
-                        _, rgb_std = colors_mean_std_minmax_in_circuit_rgb(img_rgb, char_points[1:])
+                    reconstruction_not_clear = True
+                    rec_iter = 0
+                    while reconstruction_not_clear:
                         if print_logs:
-                            print("\nŚrednia pikseli dla HSV (dla kandydata 1): ", hsv_mean)
-                            print("Odch. standardowe pikseli dla RGB (dla kandydata 1): ", rgb_std)
+                            print("\nZnaleziono 6 punktów")
+                            print("...")
+                            print(mid_points)
 
-                        if is_color_correct([hsv_mean]):
-                            tests_passed_p1 += 1
-                        col_uni, std_sum = check_color_uniformity(rgb_std)
-                        if col_uni:
-                            tests_passed_p1 += 1
-                        rgb_std_sum_1 += std_sum
-
-                    tests_passed_p2 = 0
-                    rgb_std_sum_2 = 0
-                    for points in new_p2:
-                        if start_len > 1:
-                            char_points = char_square_points_from_center(points, min_dist)
-                        else:
-                            char_points = char_square_points_from_center(points, min_dist)
-                        # --------- Kod pomocniczy do wyrysowania konturu wewnętrznego do ----------
-                        # -------------- weryfikacji jego położenia na kafelku kostki --------------
-                        # print("cont 2: ", np.array([[m.tolist() for m in char_points[1:]]]))
-                        # draw_contour(img_rgb, np.array([[m.tolist() for m in char_points[1:]]]))
-
-                        hsv_mean, _ = colors_mean_std_minmax_in_circuit(im_HSV, char_points[1:])
-                        _, rgb_std = colors_mean_std_minmax_in_circuit_rgb(img_rgb, char_points[1:])
+                        opposite_tiles = np.argwhere(dist_arr_classified == 2)
+                        opposite_tiles = np.unique(np.sort(opposite_tiles, axis=1), axis=0)
+                        neighbors = np.unique(np.argwhere(dist_arr_classified[opposite_tiles[0, 0], :] == 0))
                         if print_logs:
-                            print("\nŚrednia pikseli dla HSV (dla kandydata 2):", hsv_mean)
-                            print("Odch. standardowe pikseli dla HSV (dla kandydata 2):", rgb_std)
+                            print("Przeciwległe środki: ", opposite_tiles)
+                            print("Sąsiednie środki (wzdłuż dłuższej krawędzi): ", neighbors)
+                        first = None
+                        for n in neighbors:
+                            if n in opposite_tiles[1]:
+                                first = n
 
-                        if is_color_correct([hsv_mean]):
-                            tests_passed_p2 += 1
-                        col_uni, std_sum = check_color_uniformity(rgb_std)
-                        if col_uni:
-                            tests_passed_p2 += 1
-                        rgb_std_sum_2 += std_sum
+                        next_to_tiles = [[opposite_tiles[0, 0], first], [opposite_tiles[0, 1],
+                                                                         np.setdiff1d(opposite_tiles[1], first)[0]]]
+                        next_to_tiles = np.array(next_to_tiles).astype(int)
+                        if print_logs:
+                            print("Sąsiednie środki (we właściwej kolejności): ", next_to_tiles)
+                        mp = mid_points[next_to_tiles]
+                        diff = []
+                        for layer in mp:
+                            if rec_iter <= 5:
+                                diff_act = (layer[1] - layer[0]) + (((layer[1] - layer[0]) * 0.15 * rec_iter).astype('int'))
+                            else:
+                                diff_act = (layer[1] - layer[0]) - (((layer[1] - layer[0]) * 0.15 * rec_iter).astype('int'))
+                            diff.append(diff_act)
 
-                    if print_logs:
-                        print(f"\nKandydat nr 1 - liczba testów pozytywnych: {tests_passed_p1}/6")
-                        print(f"Kandydat nr 2 - liczba testów pozytywnych: {tests_passed_p2}/6")
+                        mp = np.reshape(mp, (4, 2))
+                        new1_p1 = mp[0] - diff[0]
+                        new1_p3 = mp[2] - diff[1]
+                        new1_p2 = half_point(new1_p1, new1_p3)
+                        new2_p1 = mp[1] + diff[0]
+                        new2_p3 = mp[3] + diff[1]
+                        new2_p2 = half_point(new2_p1, new2_p3)
+                        new_p1 = np.array([new1_p1, new1_p2, new1_p3])
+                        if print_logs:
+                            print("\nKandydat na krawędź nr 1: \n", new_p1)
+                        new_p2 = np.array([new2_p1, new2_p2, new2_p3])
+                        if print_logs:
+                            print("\nKandydat na krawędź nr 2: \n", new_p2)
 
-                    if tests_passed_p1 > tests_passed_p2:
+                        tests_passed_p1 = 0
+                        rgb_std_sum_1 = 0
+                        all_colors_correct_1 = True
+                        for points in new_p1:
+                            if start_len > 1:
+                                char_points = char_square_points_from_center(points, min_dist)
+                            else:
+                                char_points = char_square_points_from_center(points, 0.5 * min_dist)
+
+                            # --------- Kod pomocniczy do wyrysowania konturu wewnętrznego do ----------
+                            # -------------- weryfikacji jego położenia na kafelku kostki --------------
+                            # print("cont 1: ", np.array([[m.tolist() for m in char_points[1:]]]))
+                            # draw_contour(img_rgb, np.array([[m.tolist() for m in char_points[1:]]]))
+
+                            hsv_mean, _ = colors_mean_std_minmax_in_circuit(im_HSV, char_points[1:])
+                            _, rgb_std = colors_mean_std_minmax_in_circuit_rgb(img_rgb, char_points[1:])
+                            if print_logs:
+                                print("\nŚrednia pikseli dla HSV (dla kandydata 1): ", hsv_mean)
+                                print("Odch. standardowe pikseli dla RGB (dla kandydata 1): ", rgb_std)
+
+                            if is_color_correct([hsv_mean]):
+                                tests_passed_p1 += 1
+                            else:
+                                all_colors_correct_1 = False
+                            col_uni, std_sum = check_color_uniformity(rgb_std)
+                            if col_uni:
+                                tests_passed_p1 += 1
+                            rgb_std_sum_1 += std_sum
+
+                        tests_passed_p2 = 0
+                        rgb_std_sum_2 = 0
+                        all_colors_correct_2 = True
+                        for points in new_p2:
+                            if start_len > 1:
+                                char_points = char_square_points_from_center(points, min_dist)
+                            else:
+                                char_points = char_square_points_from_center(points, min_dist)
+
+                            # --------- Kod pomocniczy do wyrysowania konturu wewnętrznego do ----------
+                            # -------------- weryfikacji jego położenia na kafelku kostki --------------
+                            # print("cont 2: ", np.array([[m.tolist() for m in char_points[1:]]]))
+                            # draw_contour(img_rgb, np.array([[m.tolist() for m in char_points[1:]]]))
+
+                            hsv_mean, _ = colors_mean_std_minmax_in_circuit(im_HSV, char_points[1:])
+                            _, rgb_std = colors_mean_std_minmax_in_circuit_rgb(img_rgb, char_points[1:])
+                            if print_logs:
+                                print("\nŚrednia pikseli dla HSV (dla kandydata 2):", hsv_mean)
+                                print("Odch. standardowe pikseli dla HSV (dla kandydata 2):", rgb_std)
+
+                            if is_color_correct([hsv_mean]):
+                                tests_passed_p2 += 1
+                            else:
+                                all_colors_correct_2 = False
+                            col_uni, std_sum = check_color_uniformity(rgb_std)
+                            if col_uni:
+                                tests_passed_p2 += 1
+                            rgb_std_sum_2 += std_sum
+
                         if print_logs:
-                            print("Krawędź 1. wybrano jako krawędź kostki")
-                        mid_points = np.vstack((mid_points, new_p1))
-                    elif tests_passed_p1 < tests_passed_p2:
-                        if print_logs:
-                            print("Krawędź 2. wybrano jako krawędź kostki")
-                        mid_points = np.vstack((mid_points, new_p2))
-                    else:
-                        if print_logs:
-                            print("Sumaryczne odch. standardowe kanałów R, G i B kandydata nr 1: ", rgb_std_sum_1)
-                            print("Sumaryczne odch. standardowe kanałów R, G i B kandydata nr 2: ", rgb_std_sum_2)
-                        if rgb_std_sum_1 < rgb_std_sum_2:
-                            mid_points = np.vstack((mid_points, new_p1))
+                            print(f"\nKandydat nr 1 - liczba testów pozytywnych: {tests_passed_p1}/6")
+                            print(f"Kandydat nr 2 - liczba testów pozytywnych: {tests_passed_p2}/6")
+
+                        if tests_passed_p1 > tests_passed_p2 and all_colors_correct_1:
+                            reconstruction_not_clear = False
                             if print_logs:
                                 print("Krawędź 1. wybrano jako krawędź kostki")
-                        elif rgb_std_sum_1 > rgb_std_sum_2:
-                            mid_points = np.vstack((mid_points, new_p2))
+                            mid_points = np.vstack((mid_points, new_p1))
+                        elif tests_passed_p1 < tests_passed_p2 and all_colors_correct_2:
+                            reconstruction_not_clear = False
                             if print_logs:
                                 print("Krawędź 2. wybrano jako krawędź kostki")
-                        if rgb_std_sum_1 < rgb_std_sum_2:
-                            raise Exception("Rekonstrukcja niejednoznaczna")
+                            mid_points = np.vstack((mid_points, new_p2))
+                        else:
+                            if print_logs:
+                                print("Sumaryczne odch. standardowe kanałów R, G i B kandydata nr 1: ", rgb_std_sum_1)
+                                print("Sumaryczne odch. standardowe kanałów R, G i B kandydata nr 2: ", rgb_std_sum_2)
+                            if rgb_std_sum_1 > 140 and rgb_std_sum_2 > 140:
+                                if rec_iter > 10:
+                                    raise Exception("Rekostrukcja niejednoznaczna")
+                            else:
+                                if rgb_std_sum_1 < rgb_std_sum_2 and all_colors_correct_1:
+                                    mid_points = np.vstack((mid_points, new_p1))
+                                    if print_logs:
+                                        print("Krawędź 1. wybrano jako krawędź kostki")
+                                    reconstruction_not_clear = False
+                                elif rgb_std_sum_1 > rgb_std_sum_2 and all_colors_correct_2:
+                                    mid_points = np.vstack((mid_points, new_p2))
+                                    if print_logs:
+                                        print("Krawędź 2. wybrano jako krawędź kostki")
+                                    reconstruction_not_clear = False
+                                elif rgb_std_sum_1 == rgb_std_sum_2 and rec_iter > 10:
+                                    raise Exception("Rekonstrukcja niejednoznaczna")
+                        rec_iter += 1
+
 
         new_points = np.unique(np.array(new_points), axis=0)
         if new_points is None or ((isinstance(new_points, List)) or (isinstance(new_points, np.ndarray)) and len(new_points) == 0):
@@ -1169,6 +1257,7 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
 
         dist_arr = np.vstack((dist_arr, added_rows[:, :(len(mid_points) - len(new_points_reduced))]))
         dist_arr = np.hstack((dist_arr, added_rows.T))
+
         if print_logs:
             print("\nMacierz odległości między środkami kafelków (w px) - zaktualizowana:")
             print(dist_arr)
@@ -1315,7 +1404,7 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
     prev_calcs = []
     square_approxes_final = []
     contour_approxes = []
-
+    contours_idxs = []
     while True:
         squares_detected = []
         false_squares = []
@@ -1347,16 +1436,47 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
                 contour_approx = contour_approx.reshape(len(contour_approx), 2)
                 if is_square:
                     squares_detected.append(contour_approx)
+                    contours_idxs.append(cont_i)
                 else:
                     false_squares.append(cont[0])
             cont_i += 1
-
         if max_correct_squares_num >= len(squares_detected) >= min_correct_squares_num or repeat_num >= max_repeat_num:
             if print_logs:
                 print("\nLiczba powtórzeń: ", repeat_num)
             square_approxes_final.extend(squares_detected)
             break
         repeat_num += 1
+
+    contours_idxs = np.unique(contours_idxs)
+    perimeter_list_act = np.array(perimeter_list)
+    perimeter_list_act = perimeter_list_act[contours_idxs, :]
+
+    tile_len = 0
+    for tile_nodes in square_approxes_final:
+        tile_len += tile_length_approx(tile_nodes)
+
+    tile_len /= len(square_approxes_final)
+
+    contours_to_remove = perimeter_list_act[perimeter_list_act[:, 1] < 3 * tile_len]
+    contours_to_remove = contours_to_remove[:, 0].astype('int')
+    contours_to_remove_mask = np.isin(contours_idxs, contours_to_remove)
+    contours_idxs_to_remove = np.where(contours_to_remove_mask)
+    if len(square_approxes_final) > 1:
+        for idx in contours_idxs_to_remove[0]:
+            square_approxes_final.pop(idx)
+
+    tile_len = 0
+    prev_mids = []
+    for tile_nodes in square_approxes_final:
+        prev_mids.append(char_square_points(tile_nodes, only_mid=True))
+        tile_len += tile_length_approx(tile_nodes)
+
+    tile_len /= len(prev_mids)
+
+    if prev_mids is None:
+        raise Exception("Nie wykryto kafelków")
+    if len(prev_mids) == 0:
+        raise Exception("Nie wykryto kafelków")
 
     if print_logs:
         print("\nWspółrzędne wierzchołków wykrytych kafelków: ")
@@ -1368,26 +1488,6 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
 
         cv2.imshow("Kafelki - wykryte kontury", img_tiles_found)
 
-    prev_mids = []
-    tile_len = 0
-    for tile_nodes in square_approxes_final:
-        prev_mids.append(char_square_points(tile_nodes, only_mid=True))
-        tile_len += tile_length_approx(tile_nodes)
-
-    # for mid in prev_mids:
-    #     for m in range(5):
-    #         for n in range(5):
-    #             img_tiles_found[mid[1] + m, mid[0] + n] = [127, 127, 127]
-    # cv2.imshow("img", img_tiles_found)
-    # cv2.waitKey(0)
-
-    if prev_mids is None:
-        raise Exception("Nie wykryto kafelków")
-    if len(prev_mids) == 0:
-        raise Exception("Nie wykryto kafelków")
-
-    tile_len /= len(prev_mids)
-
     # for mid in prev_mids:
     #     for m in range(5):
     #         for n in range(5):
@@ -1396,6 +1496,7 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
     # cv2.waitKey(0)
 
     all_mids = recover_lost_squares(prev_mids, square_approxes_final, img_tiles_mids_all, im_HSV, im_bgr_gauss, tile_len, print_logs=print_logs)
+
     if len(all_mids) != 9:
         raise Exception(f"Niepoprawna liczba wykrytych kafelków: {len(all_mids)}")
 
@@ -1422,6 +1523,12 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
         print("\nBarwy kafelków w przestrzeni HSV i wykryty kolor:")
     i = 0
 
+    # for mid in all_mids_sorted:
+    #     for m in range(5):
+    #         for n in range(5):
+    #             img_tiles_found[mid[1] + m, mid[0] + n] = [127, 127, 127]
+    # cv2.imshow("img", img_tiles_found)
+    # cv2.waitKey(0)
 
     while i < len(HSV_mean):
         HSV = HSV_mean[i]
@@ -1430,9 +1537,9 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
             col = TileColor.WHITE
         elif (H < 1 or H > 165) and S > 100 and V > 100:
             col = TileColor.RED
-        elif 1 <= H < 21 and S > 100 and V > 100:
+        elif 1 <= H < 21 and S > 80 and V > 100:
             col = TileColor.ORANGE
-        elif 21 <= H < 40 and S > 70 and V > 100:
+        elif 21 <= H < 40 and S > 65 and V > 100:
             col = TileColor.YELLOW
         elif 40 <= H < 85 and S > 80 and V > 60:
             col = TileColor.GREEN
@@ -1445,18 +1552,18 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
             col_corr = False
             col = None
             while k > 0 and not col_corr:
+                print(all_mids_sorted[i])
                 new_char_points = [char_square_points_from_center(all_mids_sorted[i], tile_len * k)]
                 col_mean  = colors_mean_in_squares(im_HSV, new_char_points, k_size=5)
 
-                col_corr = is_color_correct(col_mean)
+                col_corr = is_color_in_range(col_mean)
                 if col_corr:
                     HSV_mean[i] = col_mean[0].astype(np.int16)
                     i -= 1
                 else:
                     k -= 0.2
             if k <= 0:
-                pass
-                # raise Exception("Kolor nie mieści się w progach")
+                raise Exception("Kolor nie mieści się w progach")
         tile_colors.append(col)
         if i == 4:
             wall_colors.append(col)
@@ -1553,7 +1660,7 @@ def test_imgs(imgs_nr, roi=None, en_logs=True):
     roi2 = None
     if roi is None:
         roi1 = [0.35, 0.7, 0.54, 0.8]
-        roi2 = [0.15, 0.7, 0.44, 0.75]
+        roi2 = [0.15, 0.7, 0.44, 0.8]
     wall_list = []
     tests_passed = 0
     try:
@@ -1564,13 +1671,14 @@ def test_imgs(imgs_nr, roi=None, en_logs=True):
                 wall_list.append(detect_wall(f"cam_images/wall_{11+i}.jpg", 0, roi=roi2, print_logs=en_logs))
             tests_passed += 1
             cv2.waitKey(1)
-            print(f"Test nr {i}: ", wall_list[i])
+            print(f"Test nr {i+1}: ", wall_list[i])
+            if None in wall_list[i]:
+                print("Kolor niewykryty poprawnie")
         print("TEST OK")
     except Exception as e:
         print("TEST BŁĄD !!! :", e)
 
     print(f"Testów zdanych {tests_passed}/{imgs_nr}")
-
 
 
 # ------------- Kod do testów dla każdej ścianki z osobna ------------
@@ -1586,16 +1694,27 @@ def test_imgs(imgs_nr, roi=None, en_logs=True):
 # w0 = detect_wall("cam_images/wall_0.jpg", 0, roi=[0.05, 1, 0.34, 1], print_logs=True)
 # cv2.waitKey(0)
 
-# i1 = detect_wall("cam_images/wall_21.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
+# i1 = detect_wall("cam_images/wall_11.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+# i2 = detect_wall("cam_images/wall_12.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+# i3 = detect_wall("cam_images/wall_13.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+# i4 = detect_wall("cam_images/wall_14.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+# i5 = detect_wall("cam_images/wall_15.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+# i6 = detect_wall("cam_images/wall_16.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+# i7 = detect_wall("cam_images/wall_17.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+# i8 = detect_wall("cam_images/wall_18.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+# i9 = detect_wall("cam_images/wall_19.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+# i10 = detect_wall("cam_images/wall_20.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+
+# i1 = detect_wall("cam_images/wall_21.jpg", 0, roi=[0.15, 0.7, 0.44, 0.8], print_logs=True)
 i2 = detect_wall("cam_images/wall_22.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
-# i3 = detect_wall("cam_images/wall_23.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
-# i4 = detect_wall("cam_images/wall_24.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
-# i5 = detect_wall("cam_images/wall_25.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
-# i6 = detect_wall("cam_images/wall_26.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
-# i7 = detect_wall("cam_images/wall_27.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
-# i8 = detect_wall("cam_images/wall_28.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
-# i9 = detect_wall("cam_images/wall_20.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
-# i10 = detect_wall("cam_images/wall_30.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
+# i3 = detect_wall("cam_images/wall_23.jpg", 0, roi=[0.15, 0.7, 0.44, 0.8], print_logs=True)
+# i4 = detect_wall("cam_images/wall_24.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
+# i5 = detect_wall("cam_images/wall_25.jpg", 0, roi=[0.15, 0.7, 0.44, 0.8], print_logs=True)
+# i6 = detect_wall("cam_images/wall_26.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
+# i7 = detect_wall("cam_images/wall_27.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
+# i8 = detect_wall("cam_images/wall_28.jpg", 0, roi=[0, 0.7, 0.44, 0.75], print_logs=True)
+# i9 = detect_wall("cam_images/wall_20.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
+# i10 = detect_wall("cam_images/wall_30.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
 # #
 # cv2.imshow("11", i1)
 # cv2.imshow("12", i2)
@@ -1612,8 +1731,8 @@ i2 = detect_wall("cam_images/wall_22.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print
 #
 # cv2.imshow("All", win)
 
-# test_imgs(11, en_logs=False)
-# cv2.waitKey(0)
+# test_imgs(10, en_logs=False)
+cv2.waitKey(0)
 
 # print("\nKolory kafelków: ", tc)
 
