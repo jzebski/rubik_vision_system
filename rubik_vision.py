@@ -762,7 +762,7 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
     dir_vect = np.array([max(dir_vect), int(0.05 * max(dir_vect))])
 
     dist_arr_classified = borders_2_3_4(dist_arr_classified, dist_arr, min_dist, borders[3], borders[4], dir_vect,
-                                        mid_points)
+                                        mid_points, print_logs=True)
 
     dist_arr_classified = borders_1_2(dist_arr_classified, dist_arr, min_dist, borders[2], dir_vect, mid_points)
 
@@ -1473,6 +1473,9 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
 
     tile_len /= len(prev_mids)
 
+    print("Lista środków (po modyfikacjach): ")
+    print(prev_mids)
+
     if prev_mids is None:
         raise Exception("Nie wykryto kafelków")
     if len(prev_mids) == 0:
@@ -1533,11 +1536,11 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
     while i < len(HSV_mean):
         HSV = HSV_mean[i]
         H, S, V = HSV
-        if S < 65 and V > 135:
+        if S < 59 and V > 135:
             col = TileColor.WHITE
-        elif (H < 1 or H > 165) and S > 100 and V > 100:
+        elif H > 165 and S > 100 and V > 100:
             col = TileColor.RED
-        elif 1 <= H < 21 and S > 80 and V > 100:
+        elif 0 <= H < 21 and S > 58 and V > 100:
             col = TileColor.ORANGE
         elif 21 <= H < 40 and S > 65 and V > 100:
             col = TileColor.YELLOW
@@ -1706,7 +1709,7 @@ def test_imgs(imgs_nr, roi=None, en_logs=True):
 # i10 = detect_wall("cam_images/wall_20.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
 
 # i1 = detect_wall("cam_images/wall_21.jpg", 0, roi=[0.15, 0.7, 0.44, 0.8], print_logs=True)
-i2 = detect_wall("cam_images/wall_22.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
+# i2 = detect_wall("cam_images/wall_22.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
 # i3 = detect_wall("cam_images/wall_23.jpg", 0, roi=[0.15, 0.7, 0.44, 0.8], print_logs=True)
 # i4 = detect_wall("cam_images/wall_24.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
 # i5 = detect_wall("cam_images/wall_25.jpg", 0, roi=[0.15, 0.7, 0.44, 0.8], print_logs=True)
@@ -1714,7 +1717,7 @@ i2 = detect_wall("cam_images/wall_22.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print
 # i7 = detect_wall("cam_images/wall_27.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
 # i8 = detect_wall("cam_images/wall_28.jpg", 0, roi=[0, 0.7, 0.44, 0.75], print_logs=True)
 # i9 = detect_wall("cam_images/wall_20.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
-# i10 = detect_wall("cam_images/wall_30.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
+i10 = detect_wall("cam_images/wall_30.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
 # #
 # cv2.imshow("11", i1)
 # cv2.imshow("12", i2)
