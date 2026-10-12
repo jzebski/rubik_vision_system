@@ -20,6 +20,14 @@ import time
 
 from rubik_vision import detect_wall, rotate_wall, glob_tiles_list
 
+
+SIM = False
+JOINT = True
+ASYNC = True
+SPEED = 0.3
+ACCELERATION = 0.5
+
+
 def test_vision(tests_nr, tests_chosen=None):
     wall_deg_list = [0 for i in range(6)]
     walls_failed = 0
@@ -134,7 +142,6 @@ def test_camera(pipeline, zoom=2.0, y_up_offset=100, y_down_offset=100, x_right_
         cv2.waitKey(1)
 
 
-
 def test_real_robot():
     try:
         print("Połączono pomyślnie z robotem")
@@ -151,7 +158,6 @@ def test_real_robot():
 
     except Exception as e:
         print("Błąd: ", e)
-
 
 
 def moves_sequence(cube, screen, moves_str, disp_time):
@@ -364,43 +370,43 @@ def robot_move_wb(move_str, supervisor, motors, cube, joint_mode):
         moves_rtde_wb.D2(supervisor, motors, cube, joint_mode)
 
 
-def robot_move(move_str, joint_mode):
+def robot_move(move_str, joint_mode, vel, acc, async_mode):
     if move_str == "U":
-        moves_rtde.U(joint_mode)
+        moves_rtde.U(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "U'":
-        moves_rtde.U_prim(joint_mode)
+        moves_rtde.U_prim(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "U2":
-        moves_rtde.U2(joint_mode)
+        moves_rtde.U2(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "F":
-        moves_rtde.F(joint_mode)
+        moves_rtde.F(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "F'":
-        moves_rtde.F_prim(joint_mode)
+        moves_rtde.F_prim(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "F2":
-        moves_rtde.F2(joint_mode)
+        moves_rtde.F2(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "R":
-        moves_rtde.R(joint_mode)
+        moves_rtde.R(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "R'":
-        moves_rtde.R_prim(joint_mode)
+        moves_rtde.R_prim(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "R2":
-        moves_rtde.R2(joint_mode)
+        moves_rtde.R2(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "B":
-        moves_rtde.B(joint_mode)
+        moves_rtde.B(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "B'":
-        moves_rtde.B_prim(joint_mode)
+        moves_rtde.B_prim(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "B2":
-        moves_rtde.B2(joint_mode)
+        moves_rtde.B2(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "L":
-        moves_rtde.L(joint_mode)
+        moves_rtde.L(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "L'":
-        moves_rtde.L_prim(joint_mode)
+        moves_rtde.L_prim(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "L2":
-        moves_rtde.L2(joint_mode)
+        moves_rtde.L2(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "D":
-        moves_rtde.D(joint_mode)
+        moves_rtde.D(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "D'":
-        moves_rtde.D_prim(joint_mode)
+        moves_rtde.D_prim(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "D2":
-        moves_rtde.D2(joint_mode)
+        moves_rtde.D2(joint_mode, vel, acc, async_mode=async_mode)
 
 
 def cube_colors(start_colors, move):
@@ -615,7 +621,11 @@ def main():
 
     # ------------- UR3 MOVES ---------------
     #
-    # sim = True
+    # sim = SIM
+    # joint_mode = JOINT
+    # async_mode = ASYNC
+    # speed = SPEED
+    # acceleration = ACCELERATION
     # time_step = 0
     # supervisor = None
     # motors = None
@@ -640,13 +650,13 @@ def main():
     #     generate_table(supervisor, 'PLANSZA_4', x=0.331, y=0.328, z=0.044, dx=0.338, dy=0.062, dz=0.028)
     #     generate_table(supervisor, 'PLANSZA_5', x=-0.2, y=0.328, z=0.044, dx=0.6, dy=0.062, dz=0.028)
     #     create_gripper(supervisor)
+    #
     # else:
-    #     moves_rtde.go_home()
+    #     moves_rtde.go_home(speed, acceleration)
     #     # print(rtde_r.getActualTCPPose())
     #     moves_rtde.open_gripper()
     #
     # colors = [TileColor.WHITE, TileColor.GREEN, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.YELLOW]
-    # joint_mode = False
     # moves = "D2 R L'"
     # moves = moves.split()
     # mv = moves[0]
@@ -656,7 +666,7 @@ def main():
     #         act_rad = moves_rtde_wb.rtde_r.getActualQ()
     #         act_tcp = moves_rtde.rtde_r.getActualTCPPose()
     #     else:
-    #         robot_move(mv, joint_mode)
+    #         robot_move(mv, joint_mode, speed, acceleration, async_mode)
     #         act_rad = moves_rtde.rtde_r.getActualQ()
     #         act_tcp = moves_rtde.rtde_r.getActualTCPPose()
     #
@@ -676,7 +686,7 @@ def main():
     # ---------- Skrypt testowy na rzeczywistym robocie ----------
     # test_real_robot()
     # test_gripper()
-    # robot_move("U", joint_mode=True)
+    # robot_move("U", joint_mode=True, async_mode=True)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,9 @@
 import time
 
 import numpy as np
+
+from rubik_vision import scan_wall_with_cam
+
 from rtde_config import rtde_c, rtde_r, rtde_i_o
 
 from rubik_vision import glob_tiles_list
@@ -66,8 +69,6 @@ POS_UP1 = [x_n, y, z_down_n, rx, -ry, 0]    # OK
 POS_UP4 = [x_n, y, z_up, rx_back, ry_back, rz_back]
 # POS_UP5 = [x_n, y, z_up, rx_left, 0, rz_left]
 
-POS_UP_JOINT = [-0.5962, -2.0715, -0.5866, -2.0542, 1.5708, 2.5454]
-POS_UP1_JOINT = [-0.5962, -1.9636, -1.2613, -1.4874, 1.5708, 2.5454]
 # POS_UP2_JOINT = [x_n, y, z_up, 0, ry_front, rz_front]
 # POS_UP3_JOINT = [x_n, y, z_up, rx_right, 0, rz_right]
 POS_UP4_JOINT = [0.3197, -1.7280, -1.9808, -2.5744, 0.3127, 4.7195]
@@ -146,78 +147,116 @@ def go_home(speed=VELOCITY, acceleration=ACCELERATION):
     rtde_c.moveJ(POS_HOME, speed, acceleration)
 
 
-def U(joint_mode, speed=VELOCITY, accel=ACCELERATION):
-    move_U(joint_mode, speed, accel)
-
-
-def U_prim(joint_mode, speed=VELOCITY, accel=ACCELERATION):
-    move_U(joint_mode, speed, accel, reverse=True)
-
-
-def U2(joint_mode, speed=VELOCITY, accel=ACCELERATION):
-    move_U(joint_mode, speed, accel, double=True)
-
-
-def move_U(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False):
+def start_move(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
     if not joint_mode:
-        rtde_c.moveL(POS_UP, speed, acceleration)
-        rtde_c.moveL(POS_UP1, speed, acceleration)
+        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_UP1, speed, acceleration, async_mode)
         close_gripper()
-
-        rtde_c.moveL(POS_UP, speed, acceleration)
-        # rtde_c.moveL(POS_ABOVE, speed, acceleration)
-        # rtde_c.moveL(POS_IN, speed, acceleration)
-        # open_gripper()
-        #
-        # rtde_c.moveL(POS_ROTATE, speed, acceleration)
-        # close_gripper()
-        #
-        # curr_joints = rtde_r.getActualQ()
-        # if reverse:
-        #     curr_joints[5] -= np.pi / 2
-        #     next_pos = POS_ABOVE3
-        # elif double:
-        #     curr_joints[5] += np.pi
-        #     next_pos = POS_ABOVE2
-        # else:
-        #     curr_joints[5] += np.pi / 2
-        #     next_pos = POS_ABOVE1
-        #
-        # rtde_c.moveJ(curr_joints, speed, acceleration)
-        # open_gripper()
-        #
-        # rtde_c.moveL(next_pos, speed, acceleration)
-        # curr_joints = rtde_r.getActualQ()
-        # if reverse:
-        #     curr_joints[5] += np.pi / 2
-        # elif double:
-        #     curr_joints[5] -= np.pi
-        # else:
-        #     curr_joints[5] -= np.pi / 2
-        # rtde_c.moveJ(curr_joints, speed, acceleration)
-        # rtde_c.moveL(POS_IN, speed, acceleration)
-        # close_gripper()
-        #
-        # rtde_c.moveL(POS_ABOVE, speed, acceleration)
-        # rtde_c.moveL(POS_UP, speed, acceleration)
-        #
-        # rtde_c.moveL(POS_UP1, speed, acceleration)
-        # open_gripper()
-        # rtde_c.moveL(POS_UP, speed, acceleration)
+        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
 
     else:
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
         rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
         close_gripper()
-
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-        # rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
-        # rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
-        # open_gripper()
-        #
-        # rtde_c.moveJ(POS_ROTATE_JOINT, speed, acceleration)
-        # close_gripper()
-        #
+
+
+def grab_from_back(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+    if not joint_mode:
+        rtde_c.moveL(POS_BACK_UP, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_BACK_DOWN, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_BACK, speed, acceleration, async_mode)
+        close_gripper()
+
+        rtde_c.moveL(POS_UP4, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
+
+    else:
+        rtde_c.moveJ(POS_BACK_UP_JOINT, speed, acceleration), async_mode
+        rtde_c.moveJ(POS_BACK_DOWN_JOINT, speed, acceleration, async_mode)
+        rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration, async_mode)
+        close_gripper()
+
+        rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration, async_mode)
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+
+
+def rotate_wall_to_back(wall, joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+    pos_up_dict = {'F': POS_UPB, 'R': POS_UPL, 'L': POS_UPR}
+    pos_down_dict = {'F': POS_UP1B, 'R': POS_UP1L, 'L': POS_UP1R}
+    pos_up_joint_dict = {'F': POS_UPB_JOINT, 'R': POS_UPL_JOINT, 'L': POS_UPR_JOINT}
+    pos_down_joint_dict = {'F': POS_UP1B_JOINT, 'R': POS_UP1L_JOINT, 'L': POS_UP1R_JOINT}
+    angle_rotate_dict = {'F': (-np.pi), 'R': (np.pi/2), 'L': (-np.pi/2)}
+
+    if not joint_mode:
+        rtde_c.moveL(pos_up_dict[wall], speed, acceleration, async_mode)
+        rtde_c.moveL(pos_down_dict[wall], speed, acceleration, async_mode)
+
+        open_gripper()
+        rtde_c.moveL(pos_up_dict[wall], speed, acceleration, async_mode)
+
+    else:
+        rtde_c.moveJ(pos_up_joint_dict, speed, acceleration, async_mode)
+        rtde_c.moveJ(pos_down_joint_dict, speed, acceleration, async_mode)
+
+        open_gripper()
+        rtde_c.moveJ(pos_up_joint_dict, speed, acceleration, async_mode)
+
+    curr_joints = rtde_r.getActualQ()
+    curr_joints[5] = curr_joints[5] + angle_rotate_dict[wall]
+    rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
+
+
+def rotate_and_come_back(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+    if not joint_mode:
+        rtde_c.moveL(POS_ABOVE, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_IN, speed, acceleration, async_mode)
+        open_gripper()
+
+        rtde_c.moveL(POS_ROTATE, speed, acceleration, async_mode)
+        close_gripper()
+
+        curr_joints = rtde_r.getActualQ()
+        if reverse:
+            curr_joints[5] -= np.pi / 2
+            next_pos = POS_ABOVE3
+        elif double:
+            curr_joints[5] += np.pi
+            next_pos = POS_ABOVE2
+        else:
+            curr_joints[5] += np.pi / 2
+            next_pos = POS_ABOVE1
+
+        rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
+        open_gripper()
+
+        rtde_c.moveL(next_pos, speed, acceleration, async_mode)
+        curr_joints = rtde_r.getActualQ()
+        if reverse:
+            curr_joints[5] += np.pi / 2
+        elif double:
+            curr_joints[5] -= np.pi
+        else:
+            curr_joints[5] -= np.pi / 2
+        rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_IN, speed, acceleration, async_mode)
+        close_gripper()
+
+        rtde_c.moveL(POS_ABOVE, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
+
+        rtde_c.moveL(POS_UP1, speed, acceleration, async_mode)
+        open_gripper()
+        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
+
+    else:
+        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
+        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
+        open_gripper()
+
+        rtde_c.moveJ(POS_ROTATE_JOINT, speed, acceleration)
+        close_gripper()
+
         curr_joints = rtde_r.getActualQ()
         if reverse:
             curr_joints[5] -= np.pi / 2
@@ -229,923 +268,284 @@ def move_U(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=
             curr_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1_JOINT
 
-        # rtde_c.moveJ(curr_joints, speed, acceleration)
-        # open_gripper()
-        #
-        # rtde_c.moveJ(next_pos, speed, acceleration)
-        #
-        # curr_joints = rtde_r.getActualQ()
-        # if reverse:
-        #     curr_joints[5] += np.pi / 2
-        # elif double:
-        #     curr_joints[5] -= np.pi
-        # else:
-        #     curr_joints[5] -= np.pi / 2
-        # rtde_c.moveJ(curr_joints, speed, acceleration)
-        # rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
-        # close_gripper()
-        #
-        # rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
-        # rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-        #
-        # rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
-        # open_gripper()
-        # rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-
-
-def F(joint_mode, speed=VELOCITY, accel=ACCELERATION):
-    move_F(joint_mode, speed, accel)
-
-
-def F_prim(joint_mode, speed=VELOCITY, accel=ACCELERATION):
-    move_F(joint_mode, speed, accel, reverse=True)
-
-
-def F2(joint_mode, speed=VELOCITY, accel=ACCELERATION):
-    move_F(joint_mode, speed, accel, double=True)
-
-
-def move_F(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=False):
-    if not move_joint:
-        rtde_c.moveL(POS_UP, speed, acceleration)
-        rtde_c.moveL(POS_UP1, speed, acceleration)
-        close_gripper()
-        rtde_c.moveL(POS_UP, speed, acceleration)
-
-        rtde_c.moveL(POS_UPB, speed, acceleration)
-        rtde_c.moveL(POS_UP1B, speed, acceleration)
-
-        open_gripper()
-        rtde_c.moveL(POS_UPB, speed, acceleration)
-
-        curr_joints = rtde_r.getActualQ()
-        curr_joints[5] -= np.pi
         rtde_c.moveJ(curr_joints, speed, acceleration)
-
-        rtde_c.moveL(POS_BACK_UP, speed, acceleration)
-        rtde_c.moveL(POS_BACK_DOWN, speed, acceleration)
-        rtde_c.moveL(POS_BACK, speed, acceleration)
-        close_gripper()
-
-        rtde_c.moveL(POS_UP4, speed, acceleration)
-        rtde_c.moveL(POS_UP, speed, acceleration)
-        rtde_c.moveL(POS_ABOVE, speed, acceleration)
-        rtde_c.moveL(POS_IN, speed, acceleration)
-
-        open_gripper()
-        rtde_c.moveL(POS_ROTATE, speed, acceleration)
-        close_gripper()
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3
-        elif double:
-            cur_joints[5] += np.pi
-            next_pos = POS_ABOVE2
-        else:
-            cur_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1
-
-        rtde_c.moveJ(cur_joints, speed, acceleration)
-        open_gripper()
-
-        rtde_c.moveL(next_pos, speed, acceleration)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] += np.pi / 2
-        elif double:
-            cur_joints[5] -= np.pi
-        else:
-            cur_joints[5] -= np.pi / 2
-
-        rtde_c.moveJ(cur_joints, speed, acceleration)
-        rtde_c.moveL(POS_IN, speed, acceleration)
-        close_gripper()
-
-        rtde_c.moveL(POS_ABOVE, speed, acceleration)
-        rtde_c.moveL(POS_UP, speed, acceleration)
-        rtde_c.moveL(POS_UP1, speed, acceleration)
-
-        open_gripper()
-        rtde_c.moveL(POS_UP, speed, acceleration)
-
-    else:
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
-        close_gripper()
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-
-        rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP1B_JOINT, speed, acceleration)
-        open_gripper()
-        rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration)
-
-        curr_joints = rtde_r.getActualQ()
-        curr_joints[5] -= np.pi
-        rtde_c.moveJ(curr_joints, speed, acceleration)
-
-        rtde_c.moveJ(POS_BACK_UP_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_BACK_DOWN_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration)
-        close_gripper()
-
-        rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
-        open_gripper()
-
-        rtde_c.moveJ(POS_ROTATE_JOINT, speed, acceleration)
-        close_gripper()
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3_JOINT
-        elif double:
-            cur_joints[5] += np.pi
-            next_pos = POS_ABOVE2_JOINT
-        else:
-            cur_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1_JOINT
-
-        rtde_c.moveJ(cur_joints, speed, acceleration)
-
-        open_gripper()
-        rtde_c.moveJ(next_pos, speed, acceleration)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] += np.pi / 2
-        elif double:
-            cur_joints[5] -= np.pi
-        else:
-            cur_joints[5] -= np.pi / 2
-
-        rtde_c.moveJ(cur_joints, speed, acceleration)
-        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
-        close_gripper()
-
-        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
-
-        open_gripper()
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-
-
-# ROTATION: 0, 0, -1, -1.5708;            0, 4.7124, 0
-def R(joint_mode, speed=VELOCITY, accel=ACCELERATION):
-    move_R(joint_mode, speed, accel)
-
-
-def R_prim(joint_mode, speed=VELOCITY, accel=ACCELERATION):
-    move_R(joint_mode, speed, accel, reverse=True)
-
-
-def R2(joint_mode, speed=VELOCITY, accel=ACCELERATION):
-    move_R(joint_mode, speed, accel, double=True)
-
-
-def move_R(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=False):
-    if not move_joint:
-        rtde_c.moveL(POS_UP, speed, acceleration)
-        rtde_c.moveL(POS_UP1, speed, acceleration)
-        close_gripper()
-        rtde_c.moveL(POS_UP, speed, acceleration)
-
-        rtde_c.moveL(POS_UPL, speed, acceleration)
-        rtde_c.moveL(POS_UP1L, speed, acceleration)
-        open_gripper()
-        rtde_c.moveL(POS_UPL, speed, acceleration)
-
-        curr_joints = rtde_r.getActualQ()
-        curr_joints[5] += np.pi / 2
-        rtde_c.moveJ(curr_joints, speed, acceleration)
-
-        rtde_c.moveL(POS_BACK_UP, speed, acceleration)
-        rtde_c.moveL(POS_BACK_DOWN, speed, acceleration)
-        rtde_c.moveL(POS_BACK, speed, acceleration)
-        close_gripper()
-
-        rtde_c.moveL(POS_UP4, speed, acceleration)
-        rtde_c.moveL(POS_UP, speed, acceleration)
-        rtde_c.moveL(POS_ABOVE, speed, acceleration)
-        rtde_c.moveL(POS_IN, speed, acceleration)
-        open_gripper()
-
-        rtde_c.moveL(POS_ROTATE, speed, acceleration)
-        close_gripper()
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3
-        elif double:
-            cur_joints[5] += np.pi
-            next_pos = POS_ABOVE2
-        else:
-            cur_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1
-
-        rtde_c.moveJ(cur_joints, speed, acceleration)
-        open_gripper()
-
-        rtde_c.moveL(next_pos, speed, acceleration)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] += np.pi / 2
-        elif double:
-            cur_joints[5] -= np.pi
-        else:
-            cur_joints[5] -= np.pi / 2
-
-        rtde_c.moveJ(cur_joints, speed, acceleration)
-        rtde_c.moveL(POS_IN, speed, acceleration)
-        close_gripper()
-
-        rtde_c.moveL(POS_ABOVE, speed, acceleration)
-        rtde_c.moveL(POS_UP, speed, acceleration)
-        rtde_c.moveL(POS_UP1, speed, acceleration)
-
-        open_gripper()
-        rtde_c.moveL(POS_UP, speed, acceleration)
-
-    else:
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
-        close_gripper()
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-
-        rtde_c.moveJ(POS_UPL_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP1L_JOINT, speed, acceleration)
-
-        open_gripper()
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-
-        curr_joints = rtde_r.getActualQ()
-        curr_joints[5] += (np.pi / 2)
-        rtde_c.moveJ(curr_joints, speed, acceleration)
-
-        rtde_c.moveJ(POS_BACK_UP_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_BACK_DOWN_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration)
-        close_gripper()
-
-        rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
-        open_gripper()
-
-        rtde_c.moveJ(POS_ROTATE_JOINT, speed, acceleration)
-        close_gripper()
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3_JOINT
-        elif double:
-            cur_joints[5] += np.pi
-            next_pos = POS_ABOVE2_JOINT
-        else:
-            cur_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1_JOINT
-
-        rtde_c.moveJ(cur_joints, speed, acceleration)
         open_gripper()
 
         rtde_c.moveJ(next_pos, speed, acceleration)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] += np.pi / 2
-        elif double:
-            cur_joints[5] -= np.pi
-        else:
-            cur_joints[5] -= np.pi / 2
 
-        rtde_c.moveJ(cur_joints, speed, acceleration)
+        curr_joints = rtde_r.getActualQ()
+        if reverse:
+            curr_joints[5] += np.pi / 2
+        elif double:
+            curr_joints[5] -= np.pi
+        else:
+            curr_joints[5] -= np.pi / 2
+        rtde_c.moveJ(curr_joints, speed, acceleration)
         rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
         close_gripper()
 
         rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
 
+        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
         open_gripper()
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
 
 
-# Chwytak na tylną ściankę: rx, ry, rz = [1.20733, 1.20733, -1.19883]
-def B(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_B(supervisor, motors, cube, speed, accel)
+def U(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_U(joint_mode, speed, accel, async_mode=async_mode)
 
 
-def B_prim(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_B(supervisor, motors, cube, speed, accel, reverse=True)
+def U_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_U(joint_mode, speed, accel, reverse=True, async_mode=async_mode)
 
 
-def B2(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_B(supervisor, motors, cube, speed, accel, double=True)
+def U2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_U(joint_mode, speed, accel, double=True, async_mode=async_mode)
 
 
-def move_B(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=False):
-    if not move_joint:
-        rtde_c.moveL(POS_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_BACK_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_BACK_DOWN, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_BACK, speed, acceleration)
-        close_gripper(supervisor)
+def move_U(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+    start_move(joint_mode, speed, acceleration, async_mode)
+    rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
 
-        moveL_sync(supervisor, motors, POS_UP4, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
 
-        moveL_sync(supervisor, motors, POS_ROTATE, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+def F(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_F(joint_mode, speed, accel, async_mode=async_mode)
 
-        close_gripper(supervisor)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3
-        elif double:
-            cur_joints[5] += np.pi
-            next_pos = POS_ABOVE2
-        else:
-            cur_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1
 
-        set_cube_physics(supervisor, cube, en=False)
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
+def F_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_F(joint_mode, speed, accel, reverse=True, async_mode=async_mode)
 
-        open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
 
-        moveL_sync(supervisor, motors, next_pos, speed, acceleration)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] += np.pi / 2
-        elif double:
-            cur_joints[5] -= np.pi
-        else:
-            cur_joints[5] -= np.pi / 2
+def F2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_F(joint_mode, speed, accel, double=True, async_mode=async_mode)
 
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        close_gripper(supervisor)
 
-        moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
+def move_F(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+    start_move(joint_mode, speed, acceleration, async_mode)
+    rotate_wall_to_back('F', joint_mode, speed, acceleration, async_mode)
+    grab_from_back(joint_mode, speed, acceleration, async_mode)
+    rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
 
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
+
+def R(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_R(joint_mode, speed, accel, async_mode=async_mode)
+
+
+def R_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_R(joint_mode, speed, accel, reverse=True, async_mode=async_mode)
+
+
+def R2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_R(joint_mode, speed, accel, double=True, async_mode=async_mode)
+
+
+def move_R(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+    start_move(joint_mode, speed, acceleration, async_mode)
+    rotate_wall_to_back('R', joint_mode, speed, acceleration, async_mode)
+    grab_from_back(joint_mode, speed, acceleration, async_mode)
+    rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
+
+
+def B(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_B(joint_mode, speed, accel, async_mode=async_mode)
+
+
+def B_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_B(joint_mode, speed, accel, reverse=True, async_mode=async_mode)
+
+
+def B2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_B(joint_mode, speed, accel, double=True, async_mode=async_mode)
+
+
+def move_B(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+    if not joint_mode:
+        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
+    else:
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    grab_from_back(joint_mode, speed, acceleration, async_mode)
+    rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
+
+
+def L(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_L(joint_mode, speed, accel, async_mode=async_mode)
+
+
+def L_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_L(joint_mode, speed, accel, reverse=True, async_mode=async_mode)
+
+
+def L2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_L(joint_mode, speed, accel, double=True, async_mode=async_mode)
+
+
+def move_L(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+    start_move(joint_mode, speed, acceleration, async_mode)
+    rotate_wall_to_back('L', joint_mode, speed, acceleration, async_mode)
+    grab_from_back(joint_mode, speed, acceleration, async_mode)
+    rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
+
+
+def D(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_D(joint_mode, speed, accel, async_mode=async_mode)
+
+
+def D_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_D(joint_mode, speed, accel, reverse=True, async_mode=async_mode)
+
+
+def D2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    move_D(joint_mode, speed, accel, double=True, async_mode=async_mode)
+
+
+def move_D(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+    if not joint_mode:
+        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
+        grab_from_back(joint_mode, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_UP1, speed, acceleration, async_mode)
+        open_gripper()
+        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
 
     else:
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_BACK_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_BACK_DOWN_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_BACK_JOINT, speed, acceleration)
-        close_gripper(supervisor)
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+        grab_from_back(joint_mode, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_UP1_JOINT, speed, acceleration, async_mode)
+        open_gripper()
+        rtde_c.moveL(POS_UP_JOINT, speed, acceleration, async_mode)
 
-        moveJ_sync(supervisor, motors, POS_UP4_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
+    grab_from_back(joint_mode, speed, acceleration, async_mode)
+    rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
 
-        moveJ_sync(supervisor, motors, POS_ROTATE_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-        close_gripper(supervisor)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3_JOINT
-        elif double:
-            cur_joints[5] += np.pi
-            next_pos = POS_ABOVE2_JOINT
-        else:
-            cur_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1_JOINT
 
-        set_cube_physics(supervisor, cube, en=False)
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-
-        open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
-
-        moveJ_sync(supervisor, motors, next_pos, speed, acceleration)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] += np.pi / 2
-        elif double:
-            cur_joints[5] -= np.pi
-        else:
-            cur_joints[5] -= np.pi / 2
-
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
-
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-
-
-# Chwytak na lewą ściankę: rx, ry, rz = [0, 1.5708, 0]
-def L(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_L(supervisor, motors, cube, speed, accel)
-
-
-def L_prim(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_L(supervisor, motors, cube, speed, accel, reverse=True)
-
-
-def L2(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_L(supervisor, motors, cube, speed, accel, double=True)
-
-
-def move_L(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=True):
-    if not move_joint:
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
-        close_gripper(supervisor)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-
-        moveL_sync(supervisor, motors, POS_UPR, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP1R, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-        moveL_sync(supervisor, motors, POS_UPR, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-
-        curr_joints = rtde_r.getActualQ()
-        curr_joints[5] -= np.pi / 2
-        moveJ_sync(supervisor, motors, curr_joints, speed, acceleration)
-
-        moveL_sync(supervisor, motors, POS_BACK_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_BACK_DOWN, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_BACK, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveL_sync(supervisor, motors, POS_UP4, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-
-        moveL_sync(supervisor, motors, POS_ROTATE, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-        close_gripper(supervisor)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3
-        elif double:
-            cur_joints[5] += np.pi
-            next_pos = POS_ABOVE2
-        else:
-            cur_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1
-
-        set_cube_physics(supervisor, cube, en=False)
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-
-        open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
-
-        moveL_sync(supervisor, motors, next_pos, speed, acceleration)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] += np.pi / 2
-        elif double:
-            cur_joints[5] -= np.pi
-        else:
-            cur_joints[5] -= np.pi / 2
-
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
-
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-
-    else:
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
-        close_gripper(supervisor)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-
-        moveJ_sync(supervisor, motors, POS_UPR_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP1R_JOINT, speed, acceleration)
-
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-        moveJ_sync(supervisor, motors, POS_UPR_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-
-        curr_joints = rtde_r.getActualQ()
-        curr_joints[5] -= (np.pi / 2)
-        moveJ_sync(supervisor, motors, curr_joints, speed, acceleration)
-
-        moveJ_sync(supervisor, motors, POS_BACK_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_BACK_DOWN_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_BACK_JOINT, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveJ_sync(supervisor, motors, POS_UP4_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-
-        moveJ_sync(supervisor, motors, POS_ROTATE_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-        close_gripper(supervisor)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3_JOINT
-        elif double:
-            cur_joints[5] += np.pi
-            next_pos = POS_ABOVE2_JOINT
-        else:
-            cur_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1_JOINT
-
-        set_cube_physics(supervisor, cube, en=False)
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-
-        open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
-
-        moveJ_sync(supervisor, motors, next_pos, speed, acceleration)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] += np.pi / 2
-        elif double:
-            cur_joints[5] -= np.pi
-        else:
-            cur_joints[5] -= np.pi / 2
-
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
-
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-
-
-def D(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_D(supervisor, motors, cube, speed, accel)
-
-
-def D_prim(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_D(supervisor, motors, cube, speed, accel, reverse=True)
-
-
-def D2(supervisor, motors, cube, speed=VELOCITY, accel=ACCELERATION):
-    move_D(supervisor, motors, cube, speed, accel, double=True)
-
-
-def move_D(supervisor, motors, cube, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, move_joint=False):
-    if not move_joint:
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_BACK_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_BACK_DOWN, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_BACK, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveL_sync(supervisor, motors, POS_UP4, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-
-        moveL_sync(supervisor, motors, POS_BACK_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_BACK_DOWN, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_BACK, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveL_sync(supervisor, motors, POS_UP4, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-
-        moveL_sync(supervisor, motors, POS_ROTATE, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-
-        close_gripper(supervisor)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3
-        elif double:
-            cur_joints[5] += np.pi
-            next_pos = POS_ABOVE2
-        else:
-            cur_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1
-
-        set_cube_physics(supervisor, cube, en=False)
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-
-        open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
-
-        moveL_sync(supervisor, motors, next_pos, speed, acceleration)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] += np.pi / 2
-        elif double:
-            cur_joints[5] -= np.pi
-        else:
-            cur_joints[5] -= np.pi / 2
-
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_IN, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveL_sync(supervisor, motors, POS_ABOVE, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        moveL_sync(supervisor, motors, POS_UP1, speed, acceleration)
-
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-        moveL_sync(supervisor, motors, POS_UP, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-
-    else:
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_BACK_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_BACK_DOWN_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_BACK_JOINT, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveJ_sync(supervisor, motors, POS_UP4_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-
-        moveJ_sync(supervisor, motors, POS_BACK_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_BACK_DOWN_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_BACK_JOINT, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveJ_sync(supervisor, motors, POS_UP4_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-
-        moveJ_sync(supervisor, motors, POS_ROTATE_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-        close_gripper(supervisor)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3_JOINT
-        elif double:
-            cur_joints[5] += np.pi
-            next_pos = POS_ABOVE2_JOINT
-        else:
-            cur_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1_JOINT
-
-        set_cube_physics(supervisor, cube, en=False)
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-
-        open_gripper(supervisor)
-        set_cube_physics(supervisor, cube, en=True)
-
-        moveJ_sync(supervisor, motors, next_pos, speed, acceleration)
-        cur_joints = rtde_r.getActualQ()
-        if reverse:
-            cur_joints[5] += np.pi / 2
-        elif double:
-            cur_joints[5] -= np.pi
-        else:
-            cur_joints[5] -= np.pi / 2
-
-        moveJ_sync(supervisor, motors, cur_joints, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_IN_JOINT, speed, acceleration)
-        close_gripper(supervisor)
-
-        moveJ_sync(supervisor, motors, POS_ABOVE_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        moveJ_sync(supervisor, motors, POS_UP1_JOINT, speed, acceleration)
-
-        set_cube_physics(supervisor, cube, en=False)
-        open_gripper(supervisor)
-        moveJ_sync(supervisor, motors, POS_UP_JOINT, speed, acceleration)
-        set_cube_physics(supervisor, cube, en=True)
-
-
-
-def F(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def F_prim(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def F2(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def R(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def R_prim(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def R2(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def B(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def B_prim(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def B2(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def L(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def L_prim(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def L2(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def D(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def D_prim(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-
-def D2(speed=VELOCITY, acceleration=ACCELERATION):
-    pass
-
-from rubik_vision import scan_wall_with_cam
-POS_CAM = [0.3964, 0.1331, 0.0788, 1.345, 2.422, 2.613]
 POS_CAM_JOINT = [-0.042, -2.072, -0.5866, -2.072, 3.195, 2.5454]
+POS_UP_JOINT = [-0.5962, -2.0715, -0.5866, -2.0542, 1.5708, 2.5454]
+POS_UP1_JOINT = [-0.5962, -1.9636, -1.2613, -1.4874, 1.5708, 2.5454]
 
-def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=ACCELERATION):
-    sleep_time = 15
+
+def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+    sleep_time = 5
 
     # Ścianka U
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
     close_gripper()
 
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
-    camera_callback(0, wall_deg_list)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
+    success = camera_callback(0, wall_deg_list)
     print("Zeskanowano ściankę U")
+    if not success:
+        print("Błąd skanowania")
+        return False
+
     print(glob_tiles_list)
     print("")
-
-    time.sleep(sleep_time)
-    print("xd")
     time.sleep(sleep_time)
 
     # Ścianka F
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
     open_gripper()
 
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_BACK_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_BACK_DOWN_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_BACK_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_BACK_DOWN_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration, async_mode)
     close_gripper()
 
-    rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
     success = camera_callback(1, wall_deg_list)
     print("Zeskanowano ściankę F")
     if not success:
         print("Błąd skanowania")
         return False
-
     time.sleep(sleep_time)
 
      # Ścianka R
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
     open_gripper()
 
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration, async_mode)
     close_gripper()
 
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
-    camera_callback(2, wall_deg_list)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
+    success = camera_callback(2, wall_deg_list)
     print("Zeskanowano ściankę R")
+    if not success:
+        print("Błąd skanowania")
+        return False
     time.sleep(sleep_time)
 
      # Ścianka B
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration, async_mode)
     open_gripper()
 
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP1B_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1B_JOINT, speed, acceleration, async_mode)
     close_gripper()
 
-    rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
-    camera_callback(3, wall_deg_list)
+    rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
+    success = camera_callback(3, wall_deg_list)
     print("Zeskanowano ściankę B")
+    if not success:
+        print("Błąd skanowania")
+        return False
     time.sleep(sleep_time)
 
     # Ścianka L
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
     open_gripper()
 
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration, async_mode)
     close_gripper()
 
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
-    camera_callback(4, wall_deg_list)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
+    success = camera_callback(4, wall_deg_list)
     print("Zeskanowano ściankę L")
+    if not success:
+        print("Błąd skanowania")
+        return False
     time.sleep(sleep_time)
 
     # Ścianka D
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1R_JOINT, speed, acceleration, async_mode)
     open_gripper()
 
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_BACK_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_BACK_DOWN_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_BACK_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_BACK_DOWN_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration, async_mode)
     close_gripper()
 
-    rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration)
-    camera_callback(5, wall_deg_list)
+    rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
+    success = camera_callback(5, wall_deg_list)
     print("Zeskanowano ściankę D")
+    if not success:
+        print("Błąd skanowania")
+        return False
     time.sleep(sleep_time)
 
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
     open_gripper()
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+
+    return True
