@@ -6,7 +6,7 @@ from scipy.stats import circstd, circmean
 
 from tile_color import TileColor
 
-from typing import List
+from typing import List, cast
 
 glob_tiles_list = []
 
@@ -657,7 +657,7 @@ def borders_0_1(dist_arr_classified, dist_arr, min_dist, b1, base_vect, midpoint
 
 # FUNKCJA umożliwiająca wyświetlenie wielu obrazów w jednym oknie o zadanym rozmiarze
 def disp_all_imgs_in_window(list_imgs, win_size=(2,5)):
-    target_size = (280, 280)
+    target_size = (240, 240)
     list_imgs = [cv2.resize(img, target_size) for img in list_imgs]
 
     rows_nr, cols_nr = win_size
@@ -673,6 +673,7 @@ def disp_all_imgs_in_window(list_imgs, win_size=(2,5)):
 def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length, find_area_k=1.75, print_logs=False, improve_fact=1.2):
     if mid_points is None or ((isinstance(mid_points, List) or isinstance(mid_points, np.ndarray)) and len(mid_points) == 0):
         raise Exception("Nie znaleziono uprzednio żadnego środka - rekonstrukcja niemożliwa")
+
     start_len = len(mid_points)
 
     mid_array = np.array(mid_points)
@@ -766,24 +767,28 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
             too_small = True
 
     if too_small:
-        print(contours)
+        # print(contours)
         dir_vect = np.array([0, 0])
         for cont in contours:
-            dir_vect += (cont[1] - cont[0])
-            dir_vect += (cont[2] - cont[3])
+            cont = cont[np.argsort(cont[:, 0])]
+            cont1 = cont[:2, :]
+            cont1 = cont1[np.argsort(cont1[:, 1])]
+            cont2 = cont[2:, :]
+            cont2 = cont2[np.argsort(cont2[:, 1], descending=True)]
+            cont = np.vstack((cont1, cont2))
+            dir_vect += (cont[1, :] - cont[0, :])
+            dir_vect += (cont[2, :] - cont[3, :])
         dir_vect //= (2 * len(contours))
     else:
         dir_vect = mid_points[zero_dist[0][0]] - mid_points[zero_dist[0][1]]
 
-    print("jd: ", dir_vect)
     if min(dir_vect) > 0.15 * max(dir_vect):
         dir_vect = np.array([max(dir_vect), 1])
-    print("jd2: ", dir_vect)
 
     dist_arr_classified = borders_2_3_4(dist_arr_classified, dist_arr, min_dist, borders[3], borders[4], dir_vect,
-                                        mid_points, print_logs=True)
+                                        mid_points, print_logs=False)
 
-    print(dist_arr_classified)
+    # print(dist_arr_classified)
 
     dist_arr_classified = borders_1_2(dist_arr_classified, dist_arr, min_dist, borders[2], dir_vect, mid_points)
 
@@ -794,6 +799,13 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
 
     find_radius = min_dist / find_area_k
     min_ij = 0
+
+    # for mid in mid_points:
+    #     for m in range(5):
+    #         for n in range(5):
+    #             img[mid[1] + m, mid[0] + n] = [127, 127, 127]
+    # cv2.imshow("img", img)
+    # cv2.waitKey(0)
 
     iter = 0
     while len(mid_points) < 9:
@@ -848,6 +860,8 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
                             diff = (improve_fact * np.array([-dir_vect[1], dir_vect[0]])).astype('int')
                         else:
                             raise Exception("Poszukiwanie kafelków nieudane - sprawdzono wszystkie możliwości")
+                        # print("diff: ", diff)
+                        # print(mid_points[check_nr // 2])
                         new_p1 = mid_points[check_nr // 2] - diff
                         new_p2 = mid_points[check_nr // 2] + diff
 
@@ -933,6 +947,14 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
                         check_nr += 1
 
                     mid_points = np.vstack((mid_points, new_point))
+                    # print("mid_points: ", mid_points)
+
+                    # for mid in mid_points:
+                    #     for m in range(5):
+                    #         for n in range(5):
+                    #             img[mid[1] + m, mid[0] + n] = [127, 127, 127]
+                    # cv2.imshow("img", img)
+                    # cv2.waitKey(0)
 
                     dist_arr = []
                     it = 0
@@ -1070,6 +1092,13 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
                         print("Znalezione punkty: ", points_correct)
 
                     mid_points = np.vstack((mid_points, points_correct[0]))
+
+                    # for mid in mid_points:
+                    #     for m in range(5):
+                    #         for n in range(5):
+                    #             img[mid[1] + m, mid[0] + n] = [127, 127, 127]
+                    # cv2.imshow("img", img)
+                    # cv2.waitKey(0)
 
                     dist_arr = []
                     it = 0
@@ -1244,6 +1273,15 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
                                     raise Exception("Rekonstrukcja niejednoznaczna")
                         rec_iter += 1
 
+                        # for mid in mid_points:
+                        #     for m in range(5):
+                        #         for n in range(5):
+                        #             img[mid[1] + m, mid[0] + n] = [127, 127, 127]
+                        # cv2.imshow("img", img)
+                        # cv2.waitKey(0)
+
+                        return mid_points
+
 
         new_points = np.unique(np.array(new_points), axis=0)
         if new_points is None or ((isinstance(new_points, List)) or (isinstance(new_points, np.ndarray)) and len(new_points) == 0):
@@ -1263,6 +1301,13 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
         new_points_reduced = np.array(new_points_reduced)
         min_ij = len(mid_points)
         mid_points = np.vstack((mid_points, new_points_reduced))
+
+        # for mid in mid_points:
+        #     for m in range(5):
+        #         for n in range(5):
+        #             img[mid[1] + m, mid[0] + n] = [127, 127, 127]
+        # cv2.imshow("img", img)
+        # cv2.waitKey(0)
 
         for i in range(len(new_points_reduced)):
             new_mid = new_points_reduced[i]
@@ -1301,6 +1346,36 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
     return mid_points
 
 
+def rubik_segmentation(img_hsv):
+    H = img_hsv[:, :, 0]
+    S = img_hsv[:, :, 1]
+    V = img_hsv[:, :, 2]
+
+    mask_white = (S < 72) & (V > 135)
+    mask_red = (H > 165) & (S > 100) & (V > 100)
+    mask_orange = (H >= 0) & (H < 21) & (S > 58) & (V > 100)
+    mask_yellow = (H >= 21) & (H < 40) & (S > 65) & (V > 100)
+    mask_green = (H >= 40) & (H < 85) & (S > 80) & (V > 60)
+    mask_blue = (H >= 90) & (H < 130) & (S > 100) & (V > 60)
+
+    img_out = np.zeros_like(img_hsv)
+
+    img_out[mask_white] = TileColor.WHITE.value[::-1]
+    img_out[mask_red] = TileColor.RED.value[::-1]
+    img_out[mask_orange] = TileColor.ORANGE.value[::-1]
+    img_out[mask_yellow] = TileColor.YELLOW.value[::-1]
+    img_out[mask_green] = TileColor.GREEN.value[::-1]
+    img_out[mask_blue] = TileColor.BLUE.value[::-1]
+
+    return img_out
+
+
+# def mark_rubik_colors(img_seg, colors_except):
+#     img_gray = cv2.cvtColor(img_seg, cv2.COLOR_BGR2GRAY)
+#     for color in colors_except:
+#         img_seg[color.value] = [0, 0, 0]
+
+
 # FUNKCJA systemu wizyjnego (pełny potok: obraz z kamery -> układ kafelków kostki zapisany jako lista list/macierz)
 def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
     # ----------- Wstępne przetwarzanie obrazu -----------
@@ -1326,6 +1401,10 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
 
     im_bgr_gauss = cv2.GaussianBlur(im, (11, 11), 0)
     im_HSV = cv2.cvtColor(im_bgr_gauss, cv2.COLOR_BGR2HSV)
+
+    img_segmented = rubik_segmentation(im_HSV)
+    # cv2.imshow("Segmentacja", img_segmented)
+    # cv2.waitKey(0)
 
     img_tiles_found = im.copy()
     img_tiles_mids_all = im.copy()
@@ -1772,7 +1851,7 @@ def test_imgs(imgs_nr, roi=None, en_logs=True):
 # 12
 # 13
 
-# img_nr = 8
+img_nr = 8
 # tc = detect_wall(f'photos/{img_nr}/image0.jpeg', 3, print_logs=True)
 # tc = detect_wall(f'photos/{img_nr}/image1.jpeg', 3, print_logs=True)
 # tc = detect_wall(f'photos/{img_nr}/image2.jpeg', 3, print_logs=True)
@@ -1783,6 +1862,7 @@ def test_imgs(imgs_nr, roi=None, en_logs=True):
 # w0 = detect_wall("cam_images/wall_0.jpg", 0, roi=[0.05, 1, 0.34, 1], print_logs=True)
 # cv2.waitKey(0)
 
+# time_start = time.time()
 # i1 = detect_wall("cam_images/wall_11.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
 # i2 = detect_wall("cam_images/wall_12.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
 # i3 = detect_wall("cam_images/wall_13.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
@@ -1793,7 +1873,9 @@ def test_imgs(imgs_nr, roi=None, en_logs=True):
 # i8 = detect_wall("cam_images/wall_18.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
 # i9 = detect_wall("cam_images/wall_19.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
 # i10 = detect_wall("cam_images/wall_20.jpg", 0, roi=[0.35, 0.7, 0.54, 0.8], print_logs=True)
-
+# time_end = time.time()
+# print("Czas: ", time_end - time_start)
+#
 # i1 = detect_wall("cam_images/wall_21.jpg", 0, roi=[0.15, 0.7, 0.44, 0.8], print_logs=True)
 # i2 = detect_wall("cam_images/wall_22.jpg", 0, roi=[0.15, 0.7, 0.44, 0.75], print_logs=True)
 # i3 = detect_wall("cam_images/wall_23.jpg", 0, roi=[0.15, 0.7, 0.44, 0.8], print_logs=True)
