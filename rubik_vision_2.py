@@ -145,26 +145,23 @@ def group_by_len(edges, area, edge_approx=60, max_dist=20):
         last_edge = edge
 
     groups_mean = []
-    groups_mean_compared_to_edge_approx = []
     for group in groups:
         group_mean = sum(group) / len(group)
         groups_mean.append((group_mean, len(group)))
-        groups_mean_compared_to_edge_approx.append((group_mean / edge_approx, len(group), area))
 
     print("\ngroups: ", groups)
     print("mean: ", groups_mean)
-    print("mean cmp: ", groups_mean_compared_to_edge_approx)
 
-    return groups_mean_compared_to_edge_approx
+    return groups_mean
 
 
-def is_shape_and_color_correct(all_contours, square_contours_with_area, edge_approx=60, ang_eps=12,
-                               min_area_coef=1.6, print_logs=True):
+def find_lost_contours(all_contours, square_contours_with_area, img_hsv, img_rgb, edge_approx=60, ang_eps=12,
+                               edge_len_eps=0.25, min_area_coef=1.6, print_logs=True):
     square_contours = [x for x, y in square_contours_with_area]
     areas = [y for x, y in square_contours_with_area]
     areas_mean = sum(areas) / len(areas)
-    new_contours = []
-    img = np.zeros((428, 400, 3))
+    img = np.zeros((428, 480, 3))
+    img_2 = np.zeros((428, 480, 3))
 
     print("\nŚrednie pole: ", areas_mean)
 
@@ -179,14 +176,18 @@ def is_shape_and_color_correct(all_contours, square_contours_with_area, edge_app
                     print("Odrzucono kontur - zbyt małe pole powierzchni: ", area)
                     continue
             else:
+                # draw_contour(img, cont, color=(127, 127, 127))
+                # cv2.imshow("Kontur przed", img)
+                # cv2.waitKey(500)
+
                 perimeter = cv2.arcLength(cont, False)
-                cont = reduce_contour_size(cont, perimeter, dist_eps=0.1, ang_eps=30)
+                cont = reduce_contour_size(cont, perimeter, dist_eps=0.09, ang_eps=30)
                 cont = np.array(cont)
                 print("Kontur uproszczony: ", cont)
 
-                # draw_contour(img, cont, color=(255, 255, 255))
-                # cv2.imshow("Kontur", img)
-                # cv2.waitKey(2000)
+                # draw_contour(img_2, cont, color=(255, 255, 255))
+                # cv2.imshow("Kontur", img_2)
+                # cv2.waitKey(500)
 
                 areas = []
                 edges = []
@@ -223,11 +224,50 @@ def is_shape_and_color_correct(all_contours, square_contours_with_area, edge_app
                 if angles_diff_std > ang_eps:
                     continue
 
-
-
                 edges_grouped = group_by_len(edges, area)
+                correct_edge_len = True
+                for edge_len, nr_edges in edges_grouped:
+                    diff = abs((edge_len / edge_approx) - np.round(edge_len / edge_approx))          # odchył od wielokrotności długości krawędzi kafelka
+                    if print_logs:
+                        print("Średni Odchył: ", diff)
+                    if diff >= edge_len_eps:
+                        correct_edge_len = False
+
+                if not correct_edge_len:
+                    print("Niepoprawne długości krawędzi")
+                    continue
+
+                cont = np.array(cont[:].ravel())
+                cont = np.resize(cont, (len(cont) // 2, 2))
+
+                inn_cont = inner_contour(cont, k=0.65)
+                hsv_mean, _ = colors_mean_std_minmax_in_circuit(img_hsv, inn_cont)
+                _, rgb_std = colors_mean_std_minmax_in_circuit(img_rgb, inn_cont)
+
+                if not is_color_correct([hsv_mean]):
+                    print("\nNiepoprawny kolor")
+                    continue
+
+                if print_logs:
+                    print("\nŚrednia pikseli dla HSV: ", hsv_mean)
+                    print("Odch. standardowe pikseli dla RGB ", rgb_std)
+
+                if check_color_uniformity(rgb_std, r_std_max=21, g_std_max=21, b_std_max=21)[0]:
+                    if print_logs:
+                        print("Kolor konturu jednolity")
+                else:
+                    if print_logs:
+                        print("Kolor konturu niejednolity")
+                    continue
+
+                correct_contours.append(cont)
 
 
+
+    # for cont in correct_contours:
+    #     draw_contour(img, cont, color=(255, 255, 255))
+    #     cv2.imshow("Kontur", img)
+    #     cv2.waitKey(2000)
 
     return correct_contours
 
@@ -277,7 +317,7 @@ def is_square_and_color_correct(contour, img_hsv, img_rgb, dim_eps=0.1, area_eps
         print("\nŚrednia pikseli dla HSV: ", hsv_mean)
         print("Odch. standardowe pikseli dla RGB ", rgb_std)
 
-    if check_color_uniformity(rgb_std, r_std_max=20, g_std_max=20, b_std_max=20)[0]:
+    if check_color_uniformity(rgb_std, r_std_max=21, g_std_max=21, b_std_max=21)[0]:
         if print_logs:
             print("Kolor konturu jednolity")
     else:
@@ -390,7 +430,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
                 h, w, _ = img.shape
                 img = img[int(h * y_start):int(h * y_end), int(w * x_start):int(w * x_end)]
 
-    new_size = 480
+    new_size = 360
     img = cv2.resize(img, (new_size, int(new_size * (img.shape[0] / img.shape[1]))))
 
     img_bfilt = cv2.bilateralFilter(img, 9, 75, 75)
@@ -398,6 +438,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
     img_HSV = cv2.cvtColor(img_bfilt, cv2.COLOR_BGR2HSV)
 
     segments = felzenszwalb(img_LAB, scale=100, sigma=0.7, min_size=60)
+
 
     if print_logs:
         print(f"Liczba wykrytych obszarów: {np.max(segments) + 1}")
@@ -460,7 +501,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
     img_square_cont = img.copy()
     for c in new_contours:
         cond, cont_area = is_square_and_color_correct(c, img_HSV, img_bfilt, dim_eps=0.35,
-                                                      area_eps=0.25, print_logs=print_logs)
+                                                      area_eps=0.3, print_logs=print_logs)
         if cond:
             square_contours.append(c)
             square_contours_areas.append(cont_area)
@@ -487,7 +528,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
         edge_len = np.sqrt(area_mean)
     else:
         area_mean = 0
-        edge_len = 0
+        edge_len = 40
         mids = []
         dist_arr = None
 
@@ -495,71 +536,26 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
         print("\nSzacowane średnie pole kafelka: ", area_mean)
         print("Szacowana długość krawędzi kafelka: ", edge_len)
 
+    for c, _ in square_contours_grouped:
+        draw_contour(img_square_cont, c, color=(255, 255, 255), thickness=2)
+        cv2.imshow("Kwadraty", img_square_cont)
+        cv2.waitKey(1)
+
+    lost_contours = find_lost_contours(new_contours, square_contours_grouped, img_HSV, img_bfilt,
+                                       edge_approx=edge_len, edge_len_eps=0.45)
+
+    for c in lost_contours:
+        draw_contour(img_square_cont, c, color=(255, 255, 255), thickness=2)
+        cv2.imshow("Kwadraty", img_square_cont)
+        cv2.waitKey(1)
+
+    img_with_all_contours = img.copy()
     for c in new_contours:
-        # draw_contour(img_square_cont, c, color=(255, 255, 255), thickness=2)
-        # cv2.imshow("Wszystkie kontury (uproszczone)", img_square_cont)
-        # cv2.waitKey(1000)
-        # print(cv2.contourArea(c))
-        pass
+        draw_contour(img_with_all_contours, c)
+        cv2.imshow("Kontury (wszystkie)", img_with_all_contours)
+        cv2.waitKey(2000)
 
-    # for c, _ in square_contours_grouped:
-    #     draw_contour(img_square_cont, c, color=(255, 255, 255), thickness=2)
-    #     cv2.imshow("Kwadraty", img_square_cont)
-    #     cv2.waitKey(1000)
-
-    is_shape_and_color_correct(new_contours, square_contours_grouped)
-
-
-    # repeat_num = 1
-    # min_correct_squares_num = 7
-    # max_correct_squares_num = 9
-    # max_repeat_num = 8
-    # prev_calcs = []
-    # square_approxes_final = []
-    # contour_approxes = []
-    # contours_idxs = []
-    # while True:
-    #     figures_detected = []
-    #     false_squares = []
-    #     cont_i = 0
-    #     for c in new_contours:
-    #         flag = False
-    #         if repeat_num == 1:
-    #             if not flag:
-    #                 contour_approx = extract_square(contour_approx)
-    #                 contour_approxes.append(contour_approx)
-    #             else:
-    #                 contour_approxes.append(None)
-    #         else:
-    #             contour_approx = contour_approxes[cont_i]
-    #             if contour_approx is None:
-    #                 flag = True
-    #         if not flag:
-    #             if repeat_num == 1:
-    #                 is_square, cond, edge_diffs = check_square_and_color(contour_approx, im_HSV, im_bgr_gauss,
-    #                                                                      0.1 * repeat_num, calculations_known=False,
-    #                                                                      print_log=print_logs, draw_img=True,
-    #                                                                      img_to_draw=img_tiles_found)
-    #                 prev_calcs.append([is_square, cond, edge_diffs])
-    #             else:
-    #                 _, bc, pc = prev_calcs[cont_i]
-    #                 is_square, _, _ = check_square_and_color(contour_approx, im_HSV, im_bgr_gauss, 0.1 * repeat_num,
-    #                                                          calculations_known=True, basic_conditions=bc,
-    #                                                          prev_calcs=pc, print_log=print_logs, draw_img=True,
-    #                                                          img_to_draw=img_tiles_found)
-    #             contour_approx = contour_approx.reshape(len(contour_approx), 2)
-    #             if is_square:
-    #                 figures_detected.append(contour_approx)
-    #                 contours_idxs.append(cont_i)
-    #             else:
-    #                 false_squares.append(cont[0])
-    #         cont_i += 1
-    #     if max_correct_squares_num >= len(figures_detected) >= min_correct_squares_num or repeat_num >= max_repeat_num:
-    #         if print_logs:
-    #             print("\nLiczba powtórzeń: ", repeat_num)
-    #         square_approxes_final.extend(figures_detected)
-    #         break
-    #     repeat_num += 1
+    cv2.waitKey(0)
 
     return img_with_contours
 
