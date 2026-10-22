@@ -500,7 +500,7 @@ def borders_2_3_4(dist_arr_classified, dist_arr, min_dist, b3, b4, base_vect, mi
     mask_23 = (new_dist_arr_classified == 2) | (new_dist_arr_classified == 3)
     mask_34 = (new_dist_arr_classified == 3) | (new_dist_arr_classified == 4)
     mask_234 = (new_dist_arr_classified == 2) | (new_dist_arr_classified == 3) | (new_dist_arr_classified == 4)
-    mask_dist_23 = (dist_arr > (b3 - 0.25) * min_dist) & (dist_arr < (b3 + 0.25) * min_dist)
+    mask_dist_23 = (dist_arr > (b3 - 0.27) * min_dist) & (dist_arr < (b3 + 0.27) * min_dist)
     mask_all_23 = mask_23 & mask_dist_23 & mask_idx
     mask_dist_34 = (dist_arr > (b4 - 0.15) * min_dist) & (dist_arr < (b4 + 0.6) * min_dist)
     mask_all_34 = mask_34 & mask_dist_34 & mask_idx
@@ -786,9 +786,7 @@ def recover_lost_squares(mid_points, contours, img, im_HSV, img_rgb, edge_length
         dir_vect = np.array([max(dir_vect), 1])
 
     dist_arr_classified = borders_2_3_4(dist_arr_classified, dist_arr, min_dist, borders[3], borders[4], dir_vect,
-                                        mid_points, print_logs=False)
-
-    # print(dist_arr_classified)
+                                        mid_points, print_logs=True)
 
     dist_arr_classified = borders_1_2(dist_arr_classified, dist_arr, min_dist, borders[2], dir_vect, mid_points)
 
@@ -1659,6 +1657,7 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
     # cv2.imshow("img", img_tiles_found)
     # cv2.waitKey(0)
 
+    print("sqf: ", square_approxes_final)
     all_mids = recover_lost_squares(prev_mids, square_approxes_final, img_tiles_mids_all, im_HSV, im_bgr_gauss, tile_len, print_logs=print_logs)
 
     if len(all_mids) != 9:
