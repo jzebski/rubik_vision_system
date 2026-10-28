@@ -351,8 +351,7 @@ def rotate_wall(tile_colors, deg):
         new_tile_colors[7] = tile_colors[5]
         new_tile_colors[8] = tile_colors[2]
     else:
-        print("Niepoprawny kąt obrotu")
-        return
+        raise Exception("Niepoprawny kąt obrotu")
     return new_tile_colors
 
 

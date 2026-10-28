@@ -18,7 +18,7 @@ import pyrealsense2 as rs
 import kociemba
 import time
 
-from rubik_vision import detect_wall, rotate_wall, glob_tiles_list
+from rubik_vision_2 import detect_wall_fs, rotate_wall, glob_tiles_list
 
 
 SIM = False
@@ -74,7 +74,7 @@ def test_vision(tests_nr, tests_chosen=None):
         tile_colors = [0 for _ in range(6)]
         for j in range(6):
             try:
-                tile_colors[j] = detect_wall(f'photos/{img_nr}/image{j}.jpeg', wall_deg_list[j])
+                tile_colors[j] = detect_wall_fs(f'photos/{img_nr}/image{j}.jpeg', wall_deg_list[j])
             except Exception as e:
                 print(f" !!! TEST {i}, ścianka {j} - BŁĄD: {e}")
                 walls_failed += 1
