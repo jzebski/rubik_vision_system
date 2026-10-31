@@ -136,11 +136,12 @@ ACCELERATION = 0.5
 
 
 def open_gripper():
-    rtde_i_o.setStandardDigitalOut(0, True)
+    rtde_i_o.setStandardDigitalOut(5, True)
 
 
 def close_gripper():
-    rtde_i_o.setStandardDigitalOut(0, False)
+    time.sleep(0.2)
+    rtde_i_o.setStandardDigitalOut(5, False)
 
 
 def go_home(speed=VELOCITY, acceleration=ACCELERATION):
@@ -418,13 +419,18 @@ def move_D(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=
     rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
 
 
-POS_CAM_JOINT = [-0.042, -2.072, -0.5866, -2.072, 3.195, 2.5454]
-POS_UP_JOINT = [-0.5962, -2.0715, -0.5866, -2.0542, 1.5708, 2.5454]
-POS_UP1_JOINT = [-0.5962, -1.9636, -1.2613, -1.4874, 1.5708, 2.5454]
+# POS_CAM_JOINT = [-0.042, -2.072, -0.5866, -2.072, 3.195, 2.5454]
+# POS_UP_JOINT = [-0.5962, -2.0715, -0.5866, -2.0542, 1.5708, 2.5454]
+# POS_UP1_JOINT = [-0.5962, -1.9636, -1.2613, -1.4874, 1.5708, 2.5454]
 
+
+POS_UP_JOINT = [-0.5014, -2.0136, -0.8396, -1.8557, 1.5701, 2.6888]
+POS_UP1_JOINT = [-0.5024, -1.9906, -1.3387, -1.3796, 1.5742, 2.6888]
+POS_CAM_JOINT = [-0.042, -2.072, -0.5866, -2.072, 3.195, 1.5708]
 
 def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
     sleep_time = 5
+    open_gripper()
 
     # Ścianka U
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)

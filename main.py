@@ -1,14 +1,17 @@
 import cv2
 import numpy as np
 
-import rubik_vision
+import rubik_vision_2
 from rtde_config import rtde_r, rtde_c, rtde_i_o
 from rubik_screen import RubikScreen
 from rubik_tile import RubikTile
 from rubik_cube import RubikCube
 from tile_color import TileColor
 from wall_name import WallName
+
 from copy import deepcopy
+import joblib
+
 import moves_rtde
 import moves_rtde_wb
 from rubik_webots import Supervisor, Motor, generate_table, generate_cube, create_gripper
@@ -474,6 +477,10 @@ def main():
     tile_size = 50
     rb_screen = RubikScreen(tile_size)
 
+    # ----- TEST CHWYTAKA -----
+    # digital_out_nr = 0
+    # test_gripper(5)
+
     # ---- Kod pomocniczy do generowania rozwiązanej kostki ----
     # white_tiles = [RubikTile(TileColor.WHITE, WallName.UP, i) for i in range(9)]
     # green_tiles = [RubikTile(TileColor.GREEN, WallName.FRONT, i) for i in range(9)]
@@ -549,6 +556,7 @@ def main():
     # tile_colors_6 = detect_wall(f'cam_images/wall_5.jpg', wall_deg_list[5])
 
 
+    # -------------------------------------- ODKOMENTOWAĆ --------------------------------------------
     # ------------ SYSTEM WIZYJNY ----------------
     pipeline = rs.pipeline()
     conf = rs.config()
@@ -565,10 +573,10 @@ def main():
     wall_deg_list = [0, 0, 0, 0, 0, 1]
 
     def camera_cap(walls_scanned, wall_degs):
-        rubik_vision.scan_wall_with_cam(pipeline, walls_scanned, wall_degs)
+        rubik_vision_2.scan_wall_with_cam(pipeline, walls_scanned, wall_degs)
 
     try:
-        success_flag = moves_rtde.move_to_camera(camera_cap, wall_deg_list, speed=0.5, acceleration=0.5)
+        success_flag = moves_rtde.move_to_camera(camera_cap, wall_deg_list, speed=0.4, acceleration=0.3)
         if not success_flag:
             print("Kończenie pracy robota")
     except Exception as e:
@@ -578,6 +586,7 @@ def main():
 
     pipeline.stop()
     cv2.destroyAllWindows()
+    # -------------------------------------- ODKOMENTOWAĆ --------------------------------------------
 
 
     # # tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tile_colors_list
