@@ -148,12 +148,18 @@ def check_color_uniformity(col_std, r_std_max=14, g_std_max=14, b_std_max=14):
     return r_std < r_std_max and g_std < g_std_max and b_std < b_std_max, std_sum
 
 
+def check_color_uniformity_lab(col_std, l_std_max=14, a_std_max=14, b_std_max=14):
+    l_std, a_std, b_std = col_std
+    std_sum = l_std + a_std + b_std
+    return l_std < l_std_max and a_std < a_std_max and b_std < b_std_max, std_sum
+
+
 def is_color_correct(hsv):
     h = hsv[0][0]
     s = hsv[0][1]
     v = hsv[0][2]
     return (
-            (s < 67 and s > 15 and v > 135 and v < 215) or
+            (-1 < s < 67 and v > 135) or
             ((h < 1 or h > 165) and s > 100 and v > 100) or
             (1 <= h < 21 and s > 80 and v > 100) or
             (21 <= h < 40 and s > 65 and v > 100) or
@@ -227,7 +233,7 @@ def are_collinear(p1, p2, p3):
     return np.linalg.det(mat)
 
 
-def ang_three_points(p1, p2, p3, return_v_lens=False):
+def ang_three_points(p1, p2, p3, ccw=True, return_v_lens=False):
     p1 = np.array(p1)
     p2 = np.array(p2)
     p3 = np.array(p3)
@@ -237,8 +243,23 @@ def ang_three_points(p1, p2, p3, return_v_lens=False):
     v21_len = np.linalg.norm(v21)
     v23_len = np.linalg.norm(v23)
 
-    cos_ang = (v21 @ v23)/(v21_len * v23_len)
-    ang = np.degrees(np.arccos(cos_ang))
+    if v21_len == 0 or v23_len == 0:
+        if return_v_lens:
+            return 0.0, v21_len
+        else:
+            return 0.0
+
+    cross_prod = v21[0] * v23[1] - v21[1] * v23[0]  # zależnie od znaku obrót clkwise lub counterclkwise
+
+    ang_rad = np.arctan2(cross_prod, v21@v23)
+    ang_deg = np.degrees(ang_rad)   # zakres (-180, 180] stopni
+
+    # ccw = True: kolejne wierzchołki idą przeciwnie do wskazówkami zegara
+    # ccw = False: kolejne wierzchołki idą zgodnie ze wskazówkami zegara
+    if ccw:
+        ang_deg = -ang_deg
+
+    ang = ang_deg % 360     # zakres [0, 360 stopni)
 
     if return_v_lens:
         return ang, v21_len
@@ -258,13 +279,18 @@ def reduce_contour_size(all_nodes, perimeter, dist_eps, ang_eps, print_logs=Fals
     start_len = len(contour_reduced)
     red_finished = False
     i_rem_p = []
+
+    min_dist = (dist_eps * (perimeter / len(contour_reduced)))
+    if print_logs:
+        print("Próg długości krawędzi: ", min_dist, "\n")
+
     for i in range(len(contour_reduced)):
         p_1 = contour_reduced[i % len(contour_reduced)]
         p_2 = contour_reduced[(i + 1) % len(contour_reduced)]
 
         dist = np.linalg.norm(p_2 - p_1)
 
-        if dist < (dist_eps * perimeter):
+        if dist < min_dist:
             i_rem = i % len(contour_reduced)
             i_rem_p.append((i_rem, dist))
 
@@ -398,14 +424,17 @@ def group_by_len(edges, area, edge_approx=60, max_dist=20, print_logs=False):
     return groups_mean
 
 
-def find_lost_contours(all_contours, square_contours_with_area, img_hsv, img_rgb, edge_approx=45, ang_eps=10,
-                               edge_len_eps=0.25, min_area_coef=1.2, max_area=12500, print_logs=False):
+def find_lost_contours(all_contours, square_contours_with_area, mids_found_num, img_hsv, img_rgb, img_lab,
+                       edge_approx=45, ang_eps=10, edge_len_eps=0.25, min_area_coef=1.2,
+                       max_area=12500, print_logs=False):
+
     square_contours = [x for x, y in square_contours_with_area]
     areas = [y for x, y in square_contours_with_area]
     if len(square_contours) == 0:
         areas_mean = edge_approx ** 2
     else:
         areas_mean = sum(areas) / len(areas)
+
     img = np.zeros((428, 480, 3))
     img_2 = np.zeros((428, 480, 3))
 
@@ -425,7 +454,7 @@ def find_lost_contours(all_contours, square_contours_with_area, img_hsv, img_rgb
                 if print_logs:
                     print("Odrzucono kontur - zbyt małe pole powierzchni: ", area)
                     continue
-            elif area > max_area:
+            elif area > max_area or area > (9 - mids_found_num) * areas_mean:
                 if print_logs:
                     print("Odrzucono kontur - zbyt duże pole powierzchni: ", area)
                     continue
@@ -435,14 +464,16 @@ def find_lost_contours(all_contours, square_contours_with_area, img_hsv, img_rgb
                 # cv2.waitKey(500)
 
                 perimeter = cv2.arcLength(cont, False)
-                cont = reduce_contour_size(cont, perimeter, dist_eps=0.09, ang_eps=30)
+                cont = reduce_contour_size(cont, perimeter, dist_eps=0.45, ang_eps=30, print_logs=print_logs)
+
                 cont = np.array(cont)
                 if print_logs:
                     print("Kontur uproszczony: ", cont)
 
-                # draw_contour(img_2, cont, color=(255, 255, 255))
-                # cv2.imshow("Kontur", img_2)
-                # cv2.waitKey(500)
+                if print_logs:
+                    draw_contour(img_2, cont, color=(255, 255, 255))
+                    cv2.imshow("Kontury po redukcji", img_2)
+                    cv2.waitKey(1)
 
                 areas = []
                 edges = []
@@ -482,9 +513,9 @@ def find_lost_contours(all_contours, square_contours_with_area, img_hsv, img_rgb
                 edges_grouped = group_by_len(edges, area, print_logs=print_logs)
                 correct_edge_len = True
                 for edge_len, nr_edges in edges_grouped:
-                    diff = abs((edge_len / edge_approx) - np.round(edge_len / edge_approx))          # odchył od wielokrotności długości krawędzi kafelka
+                    diff = abs((edge_len / edge_approx) - max(np.round(edge_len / edge_approx), 1))          # odchył od wielokrotności długości krawędzi kafelka
                     if print_logs:
-                        print("Średni Odchył: ", diff)
+                        print("Średni odchył: ", diff)
                     if diff >= edge_len_eps:
                         correct_edge_len = False
 
@@ -499,10 +530,11 @@ def find_lost_contours(all_contours, square_contours_with_area, img_hsv, img_rgb
                 inn_cont = inner_contour(cont, k=0.65)
                 hsv_mean, _ = colors_mean_std_in_circuit(img_hsv, inn_cont)
                 _, rgb_std = colors_mean_std_in_circuit(img_rgb, inn_cont)
+                _, lab_std = colors_mean_std_in_circuit(img_lab, inn_cont)
 
                 if not is_color_correct([hsv_mean]):
                     if print_logs:
-                        print("\nNiepoprawny kolor")
+                        print("\nNiepoprawny kolor: ", hsv_mean)
                     continue
 
                 if print_logs:
@@ -510,8 +542,11 @@ def find_lost_contours(all_contours, square_contours_with_area, img_hsv, img_rgb
                     print(f"\nŚrednia pikseli dla HSV:   {h_mean:.3f},  {s_mean:.3f},  {v_mean:.3f}")
                     r_std, g_std, b_std = rgb_std
                     print(f"Odch. standardowe pikseli dla RGB:   {r_std:.3f},  {g_std:.3f},  {b_std:.3f}")
+                    l_std, a_std, b_std = lab_std
+                    print(f"Odch. standardowe pikseli dla LAB:   {l_std:.3f},  {a_std:.3f},  {b_std:.3f}")
 
-                if check_color_uniformity(rgb_std, r_std_max=21, g_std_max=21, b_std_max=21)[0]:
+                # if check_color_uniformity(rgb_std, r_std_max=21, g_std_max=21, b_std_max=21)[0]:
+                if check_color_uniformity_lab(lab_std, l_std_max=39, a_std_max=21, b_std_max=21)[0]:
                     if print_logs:
                         print("Kolor konturu jednolity")
                 else:
@@ -544,22 +579,18 @@ def is_square_and_color_correct(contour, img_hsv, img_rgb, dim_eps=0.1, area_eps
 
     if abs(w - h) >= (dim_eps * min(w, h)):
         if print_logs:
-            print("\nNiepoprawne wymiary: szerokość !S= wysokość")
+            print("\nNiepoprawne wymiary: szerokość != wysokość")
         return False, 0
 
     contour_surf_area = cv2.contourArea(contour)
     rect_surrounding_surf_area = w * h
-    rect_surrounding_surf_area_corrected = rect_surrounding_surf_area / (1 + np.sin(2 * abs(np.deg2rad(ang))))
-        # poprawka uwzględniająca fakt, że kontur kwadratowy obrócony o pewien kąt ma większy prostokąt ograniczający
-        # niż kontur kwadratowy tego samego rozmiaru nieobrócony
 
     if print_logs:
         print("\nPole wewnątrz konturu: ", int(contour_surf_area))
         print("\nPole prostokąta ograniczającego kontur: ", int(rect_surrounding_surf_area))
-        print("\nPole prostokąta ograniczającego kontur (po poprawce): ", int(rect_surrounding_surf_area_corrected))
 
-    if (abs(contour_surf_area - rect_surrounding_surf_area_corrected) >=
-            area_eps * min(contour_surf_area, rect_surrounding_surf_area_corrected)):
+    if (abs(contour_surf_area - rect_surrounding_surf_area) >=
+            area_eps * min(contour_surf_area, rect_surrounding_surf_area)):
         if print_logs:
             print("\nPole wewnątrz konturu != pole prostokąta ograniczająego")
         return False, 0
@@ -573,7 +604,7 @@ def is_square_and_color_correct(contour, img_hsv, img_rgb, dim_eps=0.1, area_eps
 
     if not is_color_correct([hsv_mean]):
         if print_logs:
-            print("\nNiepoprawny kolor")
+            print("\nNiepoprawny kolor", hsv_mean)
         return False, 0
 
     if print_logs:
@@ -582,10 +613,11 @@ def is_square_and_color_correct(contour, img_hsv, img_rgb, dim_eps=0.1, area_eps
         r_std, g_std, b_std = rgb_std
         print(f"Odch. standardowe pikseli dla RGB:   {r_std:.3f},  {g_std:.3f},  {b_std:.3f}")
 
-    if check_color_uniformity(rgb_std, r_std_max=21, g_std_max=21, b_std_max=21)[0]:
+    if check_color_uniformity(rgb_std, r_std_max=25, g_std_max=25, b_std_max=25)[0]:
         if print_logs:
             print("Kolor konturu jednolity")
             print(contour)
+            print("Kafelek znaleziony")
     else:
         if print_logs:
             print("Kolor konturu niejednolity")
@@ -620,7 +652,7 @@ def group_by_area(contours, contours_areas, max_dist):
     return biggest_group
 
 
-def remove_duplicate_contours(contours, max_dist=25, print_logs=False):
+def remove_duplicate_contours(contours, max_dist=15, print_logs=False):
     dist_mat = np.zeros((len(contours), len(contours)))
     centers = []
 
@@ -700,7 +732,7 @@ def decide_next_dir(prev_dir, edge, angle, edge_len):
         raise Exception("Niepoprawny kierunek")
 
     dir_list = [np.array((1, 0)), np.array((0, -1)), np.array((-1, 0)), np.array((0, 1))]
-    move_len = int(np.round(edge / edge_len))
+    move_len = max(int(np.round(edge / (edge_len * 1.1))), 1)  # poprawka - niedoszacowanie długości krawędzi
     move_angle = int(np.round(angle / 90))
 
     # Kierunki:
@@ -722,6 +754,10 @@ def find_mids_in_grid_contour(grid_contour):
     cv2.drawContours(grid, [contour_offset], -1, color=255, thickness=cv2.FILLED)
     y_idx, x_idx = np.where(grid == 255)
     grid_mids = np.column_stack((x_idx + 0.5 + offset_to_0[0], y_idx + 0.5 + offset_to_0[1]))
+
+    mask_inside = np.array([cv2.pointPolygonTest(grid_contour, (float(mid[0]), float(mid[1])),
+                                                 measureDist=False) >= 0 for mid in grid_mids])
+    grid_mids = grid_mids[mask_inside]
 
     return grid_mids
 
@@ -771,7 +807,7 @@ def mids_from_group_of_square_contours(square_contours, contour_edges, contour_a
             new_first_dir = np.array((0, 1))
         else:
             raise Exception("Niepoprawny pierwszy kierunek")
-        first_dirs[i] = new_first_dir * int(np.round(contour_fragments[i][0][1] / edge_len))
+        first_dirs[i] = new_first_dir * max(int(np.round(contour_fragments[i][0][1] / edge_len)), 1)
 
     if print_logs:
         print("Kierunki początkowe (siatka 3x3): ", first_dirs)
@@ -817,7 +853,7 @@ def mids_from_group_of_square_contours(square_contours, contour_edges, contour_a
     return mids
 
 
-def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_length, find_area_k=1.75, print_logs=False, improve_fact=1.2, img_boundary_offset=20):
+def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_length, find_area_k=1.75, print_logs=False, improve_fact=1.2, img_boundary_offset=20, max_iter=250):
     if mid_points is None or ((isinstance(mid_points, List) or isinstance(mid_points, np.ndarray)) and len(mid_points) == 0):
         raise Exception("Nie znaleziono wcześniej żadnego środka - rekonstrukcja niemożliwa")
 
@@ -891,7 +927,7 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
             break
     if print_logs:
         print(f"Szacunkowa długość krawędzi kafelka: {min_dist:2f} \n")
-    borders = [0, 1.26, 1.85, 2.22, 2.55, img.shape[0], np.inf]
+    borders = [0, 1.26, 1.76, 2.22, 2.55, img.shape[0], np.inf]
 
     # -------------------- OZNACZENIA KLAS ---------------------
     # klasa 0 - obok siebie
@@ -957,6 +993,9 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
 
     iter = 0
     while len(mid_points) < 9:
+        if iter >= max_iter:
+            raise Exception("Rekonstrukcja ścianki kostki nieudana - przekroczono maksymalną liczbę prób")
+
         new_points = []
         for i in range(len(mid_points)):
             for j in range(len(mid_points)):
@@ -979,8 +1018,6 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                             if print_logs:
                                 print("Punkt poza obrazem")
 
-                        print(mid_points)
-
                         if np.sqrt((mid[0] - p2[0]) ** 2 + (mid[1] - p2[1]) ** 2) < find_radius:
                             new_p2 = False
                         elif (p2[0] >= img.shape[1] - img_boundary_offset or p2[1] >= img.shape[0] - img_boundary_offset
@@ -992,6 +1029,7 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                         new_points.append(p1)
                     if new_p2:
                         new_points.append(p2)
+
                 elif len(mid_points) <= 6 and dist_arr_classified[i, j] == 2 and ((i >= min_ij) or (j >= min_ij)):
                     s = ((mid_points[i] + mid_points[j]) / 2).astype(int)
                     new_s = True
@@ -1015,7 +1053,11 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
 
                 check_nr = 0
                 new_point_found = False
+                iter_eq4 = 0
                 while len(mid_points) < 4:
+                    if iter_eq4 >= max_iter:
+                        raise Exception("Rekonstrukcja ścianki kostki nieudana - przekroczono maksymalną liczbę prób")
+
                     while not new_point_found:
                         new_point_found = False
                         if (check_nr % 2) == 0 and check_nr < 6:
@@ -1024,8 +1066,6 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                             diff = (improve_fact * np.array([-dir_vect[1], dir_vect[0]])).astype('int')
                         else:
                             raise Exception("Poszukiwanie kafelków nieudane - sprawdzono wszystkie możliwości")
-                        # print("diff: ", diff)
-                        # print(mid_points[check_nr // 2])
                         new_p1 = mid_points[check_nr // 2] - diff
                         new_p2 = mid_points[check_nr // 2] + diff
 
@@ -1116,7 +1156,6 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                         check_nr += 1
 
                     mid_points = np.vstack((mid_points, new_point))
-                    # print("mid_points: ", mid_points)
 
                     # for mid in mid_points:
                     #     for m in range(5):
@@ -1152,7 +1191,9 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                         print("\nMacierz klas odległości między środkami kafelków: ")
                         print(dist_arr_classified)
 
+                    iter_eq4 += 1
 
+            iter_gt4 = 0
             if len(mid_points) == 4:
                 # print("2")
                 # Możliwe układy kafelków (x - kafelek zidentyfikowany, o - kafelek niezidentyfikowany):
@@ -1160,6 +1201,9 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                 # o x x     x x o     o o o     o o o
                 # o x x LUB x x o LUB x x o LUB o x x
                 # o o o     o o o     x x o     o x x
+
+                if iter_gt4 >= max_iter:
+                    raise Exception("Rekonstrukcja ścianki kostki nieudana - przekroczono maksymalną liczbę prób")
 
                 if 2 not in dist_arr_classified and 3 not in dist_arr_classified and 4 not in dist_arr_classified:
                     if print_logs:
@@ -1269,7 +1313,7 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                         print("Znalezione punkty: ", points_correct)
 
                     mid_points = np.vstack((mid_points, points_correct[0]))
-
+                    #
                     # for mid in mid_points:
                     #     for m in range(5):
                     #         for n in range(5):
@@ -1292,7 +1336,7 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                         dist_arr_classified = np.where((borders[i] * min_dist < dist_arr_inf), i,
                                                        dist_arr_classified)
                     dist_arr_classified = borders_2_3_4(dist_arr_classified, dist_arr, min_dist, borders[3],
-                                                        borders[4], dir_vect, mid_points)
+                                                        borders[4], dir_vect, mid_points, print_logs=True)
                     dist_arr_classified = borders_1_2(dist_arr_classified, dist_arr, min_dist, borders[2], dir_vect,
                                                         mid_points)
                     dist_arr_classified = borders_0_1(dist_arr_classified, dist_arr, min_dist, borders[1], dir_vect,
@@ -1300,9 +1344,11 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                     if print_logs:
                         print("\nMacierz klas odległości między środkami kafelków: ")
                         print(dist_arr_classified)
+                iter_gt4 += 1
 
-
+            iter_eq6 = 0
             if len(mid_points) == 6:
+
                 # print("3")
                 # Możliwe układy kafelków (x - kafelek zidentyfikowany, o - kafelek niezidentyfikowany):
                 #
@@ -1310,10 +1356,17 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                 # o x x LUB x x x LUB x x o LUB x x x
                 # o x x     x x x     x x o     o o o)
 
+                if iter_eq6 >= max_iter:
+                    raise Exception("Rekonstrukcja ścianki kostki nieudana - przekroczono maksymalną liczbę prób")
+
                 if 4 not in dist_arr_classified and (np.sum((dist_arr_classified == 2).astype('int')) == 4) and (np.sum((dist_arr_classified == 3).astype('int')) == 4):
                     reconstruction_not_clear = True
                     rec_iter = 0
                     while reconstruction_not_clear:
+                        if rec_iter >= max_iter:
+                            raise Exception(
+                                "Rekonstrukcja ścianki kostki nieudana - przekroczono maksymalną liczbę prób ")
+
                         if print_logs:
                             print("\nZnaleziono 6 punktów")
                             print("...")
@@ -1462,19 +1515,15 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                                     raise Exception("Rekonstrukcja niejednoznaczna")
                         rec_iter += 1
 
-                        # for mid in mid_points:
-                        #     for m in range(5):
-                        #         for n in range(5):
-                        #             img[mid[1] + m, mid[0] + n] = [127, 127, 127]
-                        # cv2.imshow("img", img)
-                        # cv2.waitKey(0)
+                        return mid_points, dir_vect
 
-                        return mid_points
-
+                iter_eq6 += 1
 
         new_points = np.unique(np.array(new_points), axis=0)
         if new_points is None or ((isinstance(new_points, List)) or (isinstance(new_points, np.ndarray)) and len(new_points) == 0):
+            iter += 1
             continue
+
         new_points_reduced = np.unique(np.array(new_points), axis=0).tolist()
         new_points_reduced_copy = new_points_reduced.copy()
 
@@ -1524,7 +1573,7 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
         dist_arr_classified = np.hstack((dist_arr_classified, added_rows_classified.T))
 
         dist_arr_classified = borders_2_3_4(dist_arr_classified, dist_arr, min_dist, borders[3], borders[4], dir_vect,
-                                            mid_points)
+                                            mid_points, print_logs=True)
         dist_arr_classified = borders_1_2(dist_arr_classified, dist_arr, min_dist, borders[2], dir_vect,
                                             mid_points)
         dist_arr_classified = borders_0_1(dist_arr_classified, dist_arr, min_dist, borders[1], dir_vect, mid_points)
@@ -1545,13 +1594,38 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
             print("Indeksy nadmiarowych punktów: ", points_to_remove_ind)
         mid_points = np.delete(mid_points, points_to_remove_ind, axis=0)
 
-    return mid_points
+    return mid_points, dir_vect
 
 
-def update_mid_points_locations_through_bounding_box(mid_points):
+def oriented_bounding_box_for_angle(mid_points, angle_deg):
+    mid_points = np.asarray(mid_points, dtype=np.float32)
+
+    inv_mat = cv2.getRotationMatrix2D((0, 0), angle_deg, 1.0)[:, :2]
+    fwd_mat = cv2.getRotationMatrix2D((0, 0), -angle_deg, 1.0)[:, :2]
+
+    mid_points_rotated = mid_points @ inv_mat.T
+
+    min_x, min_y = mid_points_rotated.min(axis=0)
+    max_x, max_y = mid_points_rotated.max(axis=0)
+
+    obb = np.array([
+        [min_x, min_y],
+        [max_x, min_y],
+        [max_x, max_y],
+        [min_x, max_y]
+    ], dtype=np.float32)
+
+    obb = (obb @ fwd_mat.T).astype(int)
+    return obb
+
+
+def update_mid_points_locations_through_bounding_box(mid_points, ang):
     new_mid_points = []
-    min_rect = cv2.minAreaRect(mid_points)
-    bounding_box = cv2.boxPoints(min_rect).astype(int)
+    # min_rect = cv2.minAreaRect(mid_points)
+    # bounding_box = cv2.boxPoints(min_rect).astype(int)
+    bounding_box = oriented_bounding_box_for_angle(mid_points, ang)
+    bounding_box = inner_contour(bounding_box, k=0.9)
+
     for i in range(4):
         point_1 = bounding_box[i % 4]
         point_2 = bounding_box[(i+1) % 4]
@@ -1577,7 +1651,7 @@ def borders_2_3_4(dist_arr_classified, dist_arr, min_dist, b3, b4, base_vect, mi
     mask_23 = (new_dist_arr_classified == 2) | (new_dist_arr_classified == 3)
     mask_34 = (new_dist_arr_classified == 3) | (new_dist_arr_classified == 4)
     mask_234 = (new_dist_arr_classified == 2) | (new_dist_arr_classified == 3) | (new_dist_arr_classified == 4)
-    mask_dist_23 = (dist_arr > (b3 - 0.4) * min_dist) & (dist_arr < (b3 + 0.4) * min_dist)
+    mask_dist_23 = (dist_arr > (b3 - 0.46) * min_dist) & (dist_arr < (b3 + 0.46) * min_dist)
     mask_all_23 = mask_23 & mask_dist_23 & mask_idx
     mask_dist_34 = (dist_arr > (b4 - 0.15) * min_dist) & (dist_arr < (b4 + 0.6) * min_dist)
     mask_all_34 = mask_34 & mask_dist_34 & mask_idx
@@ -1600,9 +1674,9 @@ def borders_2_3_4(dist_arr_classified, dist_arr, min_dist, b3, b4, base_vect, mi
     # klasa 2: kąt 0 lub 90
     # klasa 3: kąt 26 lub 64
     # klasa 4: kąt 45
-    mask_2 = (ang_deg_0_90 < 13) | (ang_deg_0_90 > 77)
-    mask_3 = ((ang_deg_0_90 >= 13) & (ang_deg_0_90 < 35)) | ((ang_deg_0_90 > 55) & (ang_deg_0_90 <= 77))
-    mask_4 = (ang_deg_0_90 >= 35) & (ang_deg_0_90 <= 55)
+    mask_2 = (ang_deg_0_90 < 14) | (ang_deg_0_90 > 76)
+    mask_3 = ((ang_deg_0_90 >= 14) & (ang_deg_0_90 < 37)) | ((ang_deg_0_90 > 53) & (ang_deg_0_90 <= 76))
+    mask_4 = (ang_deg_0_90 >= 36.5) & (ang_deg_0_90 <= 53.5)
 
     mask_2_undoubt = (ang_deg_0_90 < max_ang) | (ang_deg_0_90 > (90 - max_ang))
     mask_3_undoubt = ((ang_deg_0_90 > (26 - max_ang)) & (ang_deg_0_90 < (26 + max_ang))) | ((ang_deg_0_90 >
@@ -1747,7 +1821,7 @@ def decide_color_knn(hsv_mean):
 
 def decide_color(hsv_mean):
     h, s, v = hsv_mean
-    if ((s < 67 and s > 15) and (v > 135 and v < 215)):
+    if 15 < s < 67 and 135 < v < 215:
         col = TileColor.WHITE
     elif (h <= 1 or h > 165) and s > 100 and v > 100:
         col = TileColor.RED
@@ -1761,7 +1835,7 @@ def decide_color(hsv_mean):
         col = TileColor.BLUE
     else:
         print("Nieoprawna barwa: ", h, s, v)
-        raise Exception("Niepoprawny kolor")            # zaimplementować pomysł z najmniejszą odległością do danego koloru
+        raise ValueError("Niepoprawny kolor")            # zaimplementować pomysł z najmniejszą odległością do danego koloru
 
     return col
 
@@ -1786,7 +1860,7 @@ def decide_color_str(color):
     return color_str
 
 
-def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
+def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_hsv_values=False):
     if print_logs:
         ts = time.time()
 
@@ -1862,25 +1936,14 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
 
     i = 0
     # img_cont_before = img.copy()
-    # img_cont_after = img.copy()
-    for c in new_contours:
-        # draw_contour(img_cont_before, c, color=(255, 255, 255), thickness=2)
-        # cv2.imshow("Przed redukcją", img_cont_before)
-
-        rc = reduce_contour_size(c, new_contours_perimeters[i], 0.08, 35, print_logs=print_logs)
-
-        # draw_contour(img_cont_after, rc, color=(255, 255, 255), thickness=2)
-        # cv2.imshow("Po redukcji", img_cont_after)
-        # cv2.waitKey(1000)
-
-        i += 1
+    img_cont_after = img.copy()
 
     square_contours = []
     square_contours_areas = []
     img_square_cont = img.copy()
     for c in new_contours:
         cond, cont_area = is_square_and_color_correct(c, img_HSV, img_bfilt, dim_eps=0.3,
-                                                      area_eps=0.3, print_logs=print_logs)
+                                                      area_eps=0.32, print_logs=print_logs)
         if cond:
             square_contours.append(c)
             square_contours_areas.append(cont_area)
@@ -1900,7 +1963,8 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
     #     cv2.waitKey(1000)
 
     if len(square_contours_grouped) > 0:
-        square_contours_grouped, mids_1, dist_arr = remove_duplicate_contours(square_contours_grouped, print_logs=print_logs)
+        square_contours_grouped, mids_1, dist_arr = remove_duplicate_contours(square_contours_grouped,
+                                                                              print_logs=print_logs)
         area_mean = 0
         for _, area in square_contours_grouped:
             area_mean += area
@@ -1908,9 +1972,8 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
         edge_len = np.sqrt(area_mean)
     else:
         area_mean = 0
-        edge_len = 45
+        edge_len = 30
         mids_1 = []
-        dist_arr = None
 
     if print_logs:
         print("\nSzacowane średnie pole kafelka: ", area_mean)
@@ -1923,9 +1986,8 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
             cv2.waitKey(1)
 
     lost_contours, lost_contours_edges, lost_contours_angles = find_lost_contours(new_contours, square_contours_grouped,
-                                                        img_HSV, img_bfilt, edge_approx=edge_len, edge_len_eps=0.45,
-                                                                                  print_logs=print_logs)
-
+                                        len(mids_1), img_HSV, img_bfilt, img_LAB, edge_approx=edge_len, max_area=10000,
+                                                        edge_len_eps=0.37, ang_eps=11, print_logs=print_logs)
 
     if print_logs:
         print("\nKrawędzie konturu: ", lost_contours_edges)
@@ -1984,7 +2046,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
     mids_dict = {}
 
     for pr in regions:
-        if pr.area > (0.005 * img.shape[0] * img.shape[1]) and pr.area < 10000:
+        if pr.area > (0.0001 * img.shape[0] * img.shape[1]) and pr.area < 10000:
             if print_logs:
                 print("")
                 print(f"Numer segment: {pr.label}")
@@ -2035,19 +2097,23 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
     for contour in square_contours:
         square_contours_4_nodes.append(extract_square(contour))
 
-    print("Checkpoint 1")
-    print(len(mids_segments))
-
     if len(square_contours_4_nodes) > 0:
-        all_mids = recover_lost_squares_fs(mids_segments, square_contours_4_nodes, img_bfilt, img_HSV, img_RGB,
+        all_mids, dir_vect = recover_lost_squares_fs(mids_segments, square_contours_4_nodes, img_bfilt, img_HSV, img_RGB,
                                            edge_len, print_logs=print_logs)
     elif len(lost_contours) > 0:
-        all_mids = recover_lost_squares_fs(mids_segments, lost_contours, img_bfilt, img_HSV, img_RGB,
+        all_mids, dir_vect = recover_lost_squares_fs(mids_segments, lost_contours, img_bfilt, img_HSV, img_RGB,
                                            edge_len, print_logs=print_logs)
     else:
         raise Exception("Nie znaleziono konturu żadnego kafelka")
 
-    all_mids = update_mid_points_locations_through_bounding_box(all_mids)
+    if dir_vect[1] < dir_vect[0]:
+        dir_vect = [dir_vect[1], -dir_vect[0]]
+    cube_ang = np.arctan2(dir_vect[1], dir_vect[0])
+    if print_logs:
+        print("\nWektor kierunku ułożenia kostki: ", dir_vect)
+        print("\nKąt obrotu kostki: ", cube_ang)
+
+    all_mids = update_mid_points_locations_through_bounding_box(all_mids, cube_ang)
 
     if True:
         img_final = img_bfilt.copy()
@@ -2084,12 +2150,12 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
             cv2.putText(img_with_colors_detected, color_str, (int(mid[0] - 10), int(mid[1] + 20)),
                         cv2.FONT_HERSHEY_SIMPLEX, 1, [0, 0, 0], 2)
 
+    if return_hsv_values:
+        return hsv_mean_list
+
     if print_logs:
         cv2.imshow("Kolory", img_with_colors_detected)
         cv2.waitKey(1)
-
-
-    print("Checkpoint 2")
 
     tile_colors = rotate_wall(tile_colors, wall_deg)
 
@@ -2098,9 +2164,12 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False):
         print("\nCzas detekcji: ", te - ts)
         print("")
 
+    print("------------------")
+    print(img_or_path)
+    print("------------------")
     cv2.waitKey(0)
+
     return tile_colors
-    # return hsv_mean_list
 
 
 # FUNKCJA do "obrócenia ścianki kostki"
@@ -2278,11 +2347,49 @@ def scan_wall_with_cam(pipeline, walls_scanned, wall_deg_list):
 # tc = detect_wall_fs(f'cam_images/wall_8583.jpg', 0, print_logs=True)
 
 
-# 4.4
-# 7.4
-# 9
-# 12.5
-# 13.5
+roi_dict = {0: [0.1, 0.8, 0.14, 0.9],
+            1: [0.5, 0.75, 0.4, 0.6],
+            2: [0.1, 0.8, 0.14, 0.9],
+            4: [0.3, 0.9, 0.4, 0.8],
+            5: [0.1, 0.8, 0.14, 0.9],
+            10: [0.3, 0.9, 0.4, 0.8],
+            11: [0.1, 0.8, 0.14, 0.9],
+            13: [0.3, 0.9, 0.4, 0.8],
+            14: [0.1, 0.8, 0.14, 0.9],
+            17: [0.3, 0.9, 0.4, 0.8],
+            18: [0.1, 0.8, 0.14, 0.9],
+            20: [0.3, 0.9, 0.4, 0.8],
+            21: [0.1, 0.8, 0.14, 0.9],
+            23: [0.3, 0.9, 0.4, 0.8],
+            24: [0.1, 0.8, 0.14, 0.9],
+            26: [0.3, 0.9, 0.4, 0.8],
+            27: [0.1, 0.8, 0.14, 0.9],
+            30: [0.3, 0.9, 0.4, 0.8],
+            32: [0.1, 0.8, 0.14, 0.9],
+            34: [0, 0.6, 0.14, 0.9],
+            35: [0.3, 0.9, 0.4, 0.8],
+            36: [0.1, 0.8, 0.14, 0.9],
+            37: [0.1, 0.7, 0.4, 0.8],
+            38: [0.1, 0.8, 0.14, 0.9],
+            49: [0.1, 0.7, 0.4, 0.8],
+            50: [0.1, 0.8, 0.14, 0.9],
+            58: [0, 0.7, 0.4, 0.8],
+            59: [0.1, 0.8, 0.14, 0.9],
+            61: [0.1, 0.7, 0.4, 0.8],
+            62: [0.1, 0.8, 0.14, 0.9],
+            66: [0, 0.6, 0.14, 0.9],
+            }
+
+j_min = 0
+for i in range(265):
+    if i >= j_min:
+        if i in roi_dict.keys():
+            roi = roi_dict[i]
+        else:
+            keys = np.array([k for k, v in roi_dict.items()])
+            keys_lower = keys[keys < i]
+            roi = roi_dict[keys_lower[-1]]
+        i1 = detect_wall_fs(f"all_photos/{i}.jpg", 0, roi=roi, print_logs=True)
 
 
 # cv2.waitKey(0)
