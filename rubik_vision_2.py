@@ -1866,15 +1866,18 @@ def borders_0_1(dist_arr_classified, dist_arr, min_dist, b1, base_vect, midpoint
 
 def hsv_to_cart(hsv):
     h, s, v = hsv
-    ang = (h / 180) + 2 * np.pi
+    ang = (h / 180.0) * (2 * np.pi)
     return [np.cos(ang) * s, np.sin(ang) * s, v]
 
 
 def decide_color_knn(hsv_mean):
+    tile_colors_strings_inv = {'W': TileColor.WHITE, 'G': TileColor.GREEN, 'R': TileColor.RED, 'B': TileColor.BLUE,
+                               'O': TileColor.ORANGE, 'Y': TileColor.YELLOW}
     hsv_mean_cart = hsv_to_cart(hsv_mean)
     sample = np.array(hsv_mean_cart).reshape(1, -1)
     color_pred = COLORS_KNN_MODEL.predict(sample)[0]
-    return TileColor[color_pred]
+    color_pred = tile_colors_strings_inv[color_pred]
+    return color_pred
 
 
 def decide_color(hsv_mean):
@@ -2520,7 +2523,7 @@ roi_dict = {0: [0.1, 0.8, 0.14, 0.9],
             253: [0.4, 0.9, 0.4, 0.7]}
 
 
-j_min = 6
+j_min = 151
 for i in range(262):
     if i >= j_min:
         if i in roi_dict.keys():
@@ -2529,7 +2532,7 @@ for i in range(262):
             keys = np.array([k for k, v in roi_dict.items()])
             keys_lower = keys[keys < i]
             roi = roi_dict[keys_lower[-1]]
-        i1 = detect_wall_fs(f"all_photos/{i}.jpg", 0, roi=roi, print_logs=False, print_time_data=True, draw_imgs=False)
+        i1 = detect_wall_fs(f"all_photos/{i}.jpg", 0, roi=roi, print_logs=True, print_time_data=True, draw_imgs=True)
 
 
 # cv2.waitKey(0)

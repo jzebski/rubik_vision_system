@@ -10,7 +10,6 @@ from tile_color import TileColor
 from wall_name import WallName
 
 from copy import deepcopy
-import joblib
 
 import moves_rtde
 import moves_rtde_wb
