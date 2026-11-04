@@ -2,11 +2,9 @@ import time
 
 import numpy as np
 
-from rubik_vision import scan_wall_with_cam
-
 from rtde_config import rtde_c, rtde_r, rtde_i_o
 
-from rubik_vision import glob_tiles_list
+from old_files.rubik_vision import glob_tiles_list
 
 
 POS_HOME = [-1.5708, -1.7453, -1.0472, -1.9199, 1.5708, 0]
@@ -555,3 +553,22 @@ def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
 
     return True
+
+
+def prepare_before_start_moves(camera_callback, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+    open_gripper()
+
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
+    close_gripper()
+
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
+
+    roi, edge, ang = camera_callback()
+
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
+    open_gripper()
+
+    return roi, edge, ang

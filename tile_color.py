@@ -1,6 +1,8 @@
 from enum import Enum
 
-
+# Typ wyliczeniowy - kolor kafelka:
+# Zawiera każdą z 6 standardowych barw kostki
+# Każdej barwie przypisana jest odpowiadające jej typowa wartość RGB, użyta następnie w wizualizacji 2D
 class TileColor(Enum):
     WHITE = [255, 255, 255]
     GREEN = [0, 210, 70]

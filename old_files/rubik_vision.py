@@ -1901,7 +1901,7 @@ img_nr = 8
 # cv2.imshow("All", win)
 
 # test_imgs(10, en_logs=False)
-cv2.waitKey(0)
+# cv2.waitKey(0)
 
 # print("\nKolory kafelków: ", tc)
 

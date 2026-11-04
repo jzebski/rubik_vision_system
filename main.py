@@ -556,7 +556,7 @@ def main():
 
 
     # -------------------------------------- ODKOMENTOWAĆ --------------------------------------------
-    # ------------ SYSTEM WIZYJNY ----------------
+    # -------------- SYSTEM WIZYJNY ----------------
     pipeline = rs.pipeline()
     conf = rs.config()
 
@@ -571,11 +571,17 @@ def main():
 
     wall_deg_list = [0, 0, 0, 0, 0, 1]
 
-    def camera_cap(walls_scanned, wall_degs):
-        rubik_vision_2.scan_wall_with_cam(pipeline, walls_scanned, wall_degs)
+    def camera_cap_prepare():
+        rubik_vision_2.prepare_before_start(pipeline)
+
+    cam_roi, cube_edge, cube_ang = moves_rtde.prepare_before_start_moves(camera_cap_prepare, speed=0.4, acceleration=0.3, async_mode=True)
+
+    def camera_cap(walls_scanned, wall_degs, c_roi, c_edge, c_ang):
+        rubik_vision_2.scan_wall_with_cam(pipeline, walls_scanned, wall_degs, c_roi, c_edge, c_ang)
 
     try:
-        success_flag = moves_rtde.move_to_camera(camera_cap, wall_deg_list, speed=0.4, acceleration=0.3)
+        success_flag = moves_rtde.move_to_camera(camera_cap, wall_deg_list, speed=0.4, acceleration=0.3,
+                                                 async_mode=True)
         if not success_flag:
             print("Kończenie pracy robota")
     except Exception as e:
@@ -585,8 +591,8 @@ def main():
 
     pipeline.stop()
     cv2.destroyAllWindows()
-    # -------------------------------------- ODKOMENTOWAĆ --------------------------------------------
 
+    # -------------------------------------- ODKOMENTOWAĆ --------------------------------------------
 
     # # tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tile_colors_list
     # mid_colors = np.array([tile_colors_1[4], tile_colors_2[4], tile_colors_3[4], tile_colors_4[4],
