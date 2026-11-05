@@ -10,6 +10,7 @@ from tile_color import TileColor
 from wall_name import WallName
 
 from copy import deepcopy
+import json
 
 import moves_rtde
 import moves_rtde_wb
@@ -28,6 +29,7 @@ JOINT = True
 ASYNC = True
 SPEED = 0.3
 ACCELERATION = 0.5
+PREPARE_CUBE_PARAMETERS = False
 
 
 def test_vision(tests_nr, tests_chosen=None):
@@ -475,6 +477,7 @@ def decide_move_based_on_act_cube_rotation(cb_colors, mv):
 def main():
     tile_size = 50
     rb_screen = RubikScreen(tile_size)
+    prepare_cube_params = PREPARE_CUBE_PARAMETERS
 
     # ----- TEST CHWYTAKA -----
     # digital_out_nr = 0
@@ -571,21 +574,41 @@ def main():
 
     wall_deg_list = [0, 0, 0, 0, 0, 1]
 
-    def camera_cap_prepare():
-        rubik_vision_2.prepare_before_start(pipeline)
+    if prepare_cube_params:
+        def camera_cap_prepare():
+            return rubik_vision_2.prepare_before_start(pipeline)
 
-    cam_roi, cube_edge, cube_ang = moves_rtde.prepare_before_start_moves(camera_cap_prepare, speed=0.4, acceleration=0.3, async_mode=True)
+        cam_roi, cube_edge, cube_ang = moves_rtde.prepare_before_start_moves(camera_cap_prepare, speed=0.4,
+                                                                             acceleration=0.3, async_mode=False)
+
+        cube_data = {'cam_roi': cam_roi, 'cube_edge': cube_edge, 'cube_ang': cube_ang}
+        with open('cube_params.json', 'w') as f:
+            json.dump(cube_data, f)
+
+        print("Sukces - pobrano parametry kostki na obrazie z kamery")
+        print("Kończenie pracy robota ...")
+        return 0
+    else:
+        with open('cube_params.json', 'r') as f:
+            cube_data = json.load(f)
+
+        cam_roi = cube_data['cam_roi']
+        cube_edge = cube_data['cube_edge']
+        cube_ang = cube_data['cube_ang']
 
     def camera_cap(walls_scanned, wall_degs, c_roi, c_edge, c_ang):
-        rubik_vision_2.scan_wall_with_cam(pipeline, walls_scanned, wall_degs, c_roi, c_edge, c_ang)
+        try:
+            return rubik_vision_2.scan_wall_with_cam(pipeline, walls_scanned, wall_degs, c_roi, c_edge, c_ang)
+        except Exception:
+            return False
 
     try:
-        success_flag = moves_rtde.move_to_camera(camera_cap, wall_deg_list, speed=0.4, acceleration=0.3,
-                                                 async_mode=True)
+        success_flag = moves_rtde.move_to_camera(camera_cap, wall_deg_list, cam_roi, cube_edge, cube_ang, speed=0.4,
+                                                 acceleration=0.3, async_mode=False)
         if not success_flag:
-            print("Kończenie pracy robota")
+            print("Kończenie pracy robota ...")
     except Exception as e:
-        print("Błąd", e)
+        print("Błąd: ", e)
 
     print(glob_tiles_list)
 

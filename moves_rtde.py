@@ -4,7 +4,7 @@ import numpy as np
 
 from rtde_config import rtde_c, rtde_r, rtde_i_o
 
-from old_files.rubik_vision import glob_tiles_list
+from rubik_vision_2 import glob_tiles_list
 
 
 POS_HOME = [-1.5708, -1.7453, -1.0472, -1.9199, 1.5708, 0]
@@ -132,13 +132,12 @@ VELOCITY = 1
 ACCELERATION = 0.5
 
 
-
+# FUNKCJA umożliwiająca otwarcie chwytaka
 def open_gripper():
     rtde_i_o.setStandardDigitalOut(5, True)
 
 
 def close_gripper():
-    time.sleep(0.2)
     rtde_i_o.setStandardDigitalOut(5, False)
 
 
@@ -417,17 +416,22 @@ def move_D(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=
     rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
 
 
+def pos_joint_deg2rad(pos):
+    return [np.deg2rad(joint) for joint in pos]
+
+
 # POS_CAM_JOINT = [-0.042, -2.072, -0.5866, -2.072, 3.195, 2.5454]
 # POS_UP_JOINT = [-0.5962, -2.0715, -0.5866, -2.0542, 1.5708, 2.5454]
 # POS_UP1_JOINT = [-0.5962, -1.9636, -1.2613, -1.4874, 1.5708, 2.5454]
 
 
-POS_UP_JOINT = [-0.5014, -2.0136, -0.8396, -1.8557, 1.5701, 2.6888]
-POS_UP1_JOINT = [-0.5024, -1.9906, -1.3387, -1.3796, 1.5742, 2.6888]
-POS_CAM_JOINT = [-0.042, -2.072, -0.5866, -2.072, 3.195, 1.5708]
+POS_UP_JOINT = pos_joint_deg2rad([-28.61, -115.85, -47.42, -106.56, 90, 154.23])
+POS_UP1_JOINT = pos_joint_deg2rad([-28.66, -113.51, -67.1, -89.22, 90.1, 154.23])
+POS_CAM_JOINT = pos_joint_deg2rad([-2.41, -118.72, -33.62, -118.72, 183.06, 0])
 
-def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
-    sleep_time = 5
+
+def move_to_camera(camera_callback, wall_deg_list, cam_roi, cube_edge, cube_ang, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+    sleep_time = 10
     open_gripper()
 
     # Ścianka U
@@ -437,13 +441,14 @@ def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=
 
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
-    success = camera_callback(0, wall_deg_list)
+    success = camera_callback(0, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę U")
     if not success:
         print("Błąd skanowania")
         return False
 
-    print(glob_tiles_list)
+    print("Kolory ścianki U:")
+    print(glob_tiles_list[0])
     print("")
     time.sleep(sleep_time)
 
@@ -460,11 +465,15 @@ def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=
 
     rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
-    success = camera_callback(1, wall_deg_list)
+    success = camera_callback(1, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę F")
     if not success:
         print("Błąd skanowania")
         return False
+
+    print("Kolory ścianki F:")
+    print(glob_tiles_list[1])
+    print("")
     time.sleep(sleep_time)
 
      # Ścianka R
@@ -479,11 +488,15 @@ def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=
 
     rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
-    success = camera_callback(2, wall_deg_list)
+    success = camera_callback(2, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę R")
     if not success:
         print("Błąd skanowania")
         return False
+
+    print("Kolory ścianki R:")
+    print(glob_tiles_list[2])
+    print("")
     time.sleep(sleep_time)
 
      # Ścianka B
@@ -500,11 +513,15 @@ def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=
     rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
-    success = camera_callback(3, wall_deg_list)
+    success = camera_callback(3, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę B")
     if not success:
         print("Błąd skanowania")
         return False
+
+    print("Kolory ścianki B:")
+    print(glob_tiles_list[0])
+    print("")
     time.sleep(sleep_time)
 
     # Ścianka L
@@ -519,11 +536,15 @@ def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=
 
     rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
-    success = camera_callback(4, wall_deg_list)
+    success = camera_callback(4, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę L")
     if not success:
         print("Błąd skanowania")
         return False
+
+    print("Kolory ścianki L:")
+    print(glob_tiles_list[4])
+    print("")
     time.sleep(sleep_time)
 
     # Ścianka D
@@ -540,11 +561,15 @@ def move_to_camera(camera_callback, wall_deg_list, speed=VELOCITY, acceleration=
 
     rtde_c.moveJ(POS_UP4_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
-    success = camera_callback(5, wall_deg_list)
+    success = camera_callback(5, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę D")
     if not success:
         print("Błąd skanowania")
         return False
+
+    print("Kolory ścianki D:")
+    print(glob_tiles_list[5])
+    print("")
     time.sleep(sleep_time)
 
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
@@ -570,5 +595,7 @@ def prepare_before_start_moves(camera_callback, speed=VELOCITY, acceleration=ACC
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
     open_gripper()
+
+    time.sleep(0)
 
     return roi, edge, ang

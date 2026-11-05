@@ -59,4 +59,4 @@ def train_colors_model_from_file(file):
 
 
 # train_colors_model()
-# train_colors_model_from_file("color_data.json")
+train_colors_model_from_file("color_data.json")

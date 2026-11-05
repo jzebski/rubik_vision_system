@@ -8,6 +8,13 @@ if webots_python_path not in sys.path:
 from controller import Supervisor, Motor
 
 
+# FUNKCJA do generowania sześcianu reprezentującego kostkę Rubika w symulacji Webots
+# WEJŚCIA:
+#   -> supervisor: obiekt nadzorcy w symulacji Webots
+#   -> size: rozmiar kostki w symulacji - długość krawędzi sześcianu (w metrach)
+#   -> x, y, z: współrzędne startowego położenia kostki w przestrzeni (w metrach)
+# WYJŚCIA:
+#   -> obiekt kostki Rubika w symulacji
 def generate_cube(supervisor, size=0.056, x=-0.131, y=0.328, z=0.088):
     old_cube = supervisor.getFromDef('KOSTKA')
     if old_cube is not None:
@@ -46,6 +53,14 @@ def generate_cube(supervisor, size=0.056, x=-0.131, y=0.328, z=0.088):
     return supervisor.getFromDef('KOSTKA')
 
 
+# FUNKCJA do generowania prostopadłościanów będących częściami podstawki blokującej kostki
+# WEJŚCIA:
+#   -> supervisor: obiekt nadzorcy w symulacji
+#   -> nazwa: nazwa obiektu prostopadłościanu w symulacji
+#   -> x, y, z: współrzędne startowego położenia prostopadłościanu w przestrzeni (w metrach)
+#   -> dx, dy, dz: wymiary prostopadłościanu (w metrach)
+# WYJŚCIA:
+#   -> obiekt prostopadłościanu w symulacji
 def generate_table(supervisor, name, x=-0.131, y=0.328, z=0.0, dx=0.5, dy=0.5, dz=0.03):
     old_table = supervisor.getFromDef(name)
     if old_table is not None:
