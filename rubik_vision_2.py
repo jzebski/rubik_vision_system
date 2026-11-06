@@ -1122,6 +1122,7 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                             diff = (improve_fact * dir_vect).astype('int')
                         elif (check_nr % 2) == 1 and check_nr < 6:
                             diff = (improve_fact * np.array([-dir_vect[1], dir_vect[0]])).astype('int')
+                            diff = (min_dist/np.linalg.norm(diff)) * diff
                         else:
                             raise Exception("Poszukiwanie kafelków nieudane - sprawdzono wszystkie możliwości")
                         new_p1 = mid_points[check_nr // 2] - diff
@@ -1218,6 +1219,12 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
                     mid_points = np.vstack((mid_points, new_point))
                     if print_logs:
                         print("\nAktualne środki: ", mid_points)
+
+                    # for m in range(5):
+                    #     for n in range(5):
+                    #         img[mid[1] + m, mid[0] + n] = [127, 127, 127]
+                    # cv2.imshow("img", img)
+                    # cv2.waitKey(0)
 
                     dist_arr = []
                     it = 0
@@ -2472,7 +2479,13 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
         cv2.imshow("Kolory", img_with_colors_detected)
         cv2.waitKey(1)
 
+    if print_logs:
+        print("\nLista kolorów (przed obróceniem ścianki - widok bezpośrednio z kamery):")
+        print(tile_colors)
     tile_colors = rotate_wall(tile_colors, wall_deg)
+    if print_logs:
+        print("\nLista kolorów (po obróceniu ścianki):")
+        print(tile_colors)
 
     if print_time_data or print_logs:
         te_col = time.time()
@@ -2658,7 +2671,7 @@ def scan_wall_with_cam(pipeline, walls_scanned, wall_deg_list, cam_roi, cube_edg
         # cv2.waitKey(1)
         try:
             colors = detect_wall_fs(frame_detailed, wall_deg=wall_deg_list[walls_scanned], pred_cube_edge=cube_edge,
-                                    pred_cube_ang=cube_angle, roi_size=cam_roi[2])
+                                    pred_cube_ang=cube_angle, roi_size=cam_roi[2], read_params_from_file=True)
             print(f"Zeskanowano ściankę nr: {walls_scanned}\n")
             glob_tiles_list.append(colors)
             return True
@@ -2729,9 +2742,9 @@ roi_dict = {0: [0.1, 0.8, 0.14, 0.9],
 
 
 # # ------------------------------- TEST DLA WSZYSTKICH OBRAZÓW ---------------------------------
-# j_min = 268
+# j_min = 294
 #
-# for i in range(283):
+# for i in range(310):
 #     if i >= j_min:
 #         if i in roi_dict.keys():
 #             roi = roi_dict[i]

@@ -30,7 +30,7 @@
     "regprop_min_area_coef": 0.0001,
     "regprop_max_area": 10000,
     "rec_find_area_k": 1.75,
-    "rec_improve_fact": 1.15,
+    "rec_improve_fact": 1.1,
     "rec_img_boundary_offset": 20,
     "rec_max_iter": 250,
     "rec_max_std": 1.3,

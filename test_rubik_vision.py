@@ -412,12 +412,12 @@ def test_all_imgs(dir, prepare_data_for_train=False):
 
 # # ------- Przygotowanie wszystkich obrazków testowych (skopiowanie do jednego folderu i numeracja) -------
 # prepare_all_imgs(paths_list, out_dir)
-# prepare_all_imgs(["./cam_images_2"], out_dir, offset=262)
+prepare_all_imgs(["./cam_images_4"], out_dir, offset=310)
 
 
 # # ------- Zapisanie poprawnych wartości do treningu do pliku .json -------
 
-test_all_imgs("all_photos", prepare_data_for_train=False)
+# test_all_imgs("all_photos", prepare_data_for_train=False)
 
 # # ------- Weryfikacja poprawności utworzonych danych treningowych -------
 # with open('color_data.json', 'r') as f:
