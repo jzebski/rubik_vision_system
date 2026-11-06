@@ -59,11 +59,11 @@ def go_home(speed=VELOCITY, acceleration=ACCELERATION):
     rtde_c.moveJ(POS_HOME, speed, acceleration)
 
 
-def go_start_pose(speed=VELOCITY, acceleration=ACCELERATION):
-    rtde_c.moveJ(POS_START, speed, acceleration)
+def go_start_pose(speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+    rtde_c.moveJ(POS_START, speed, acceleration, async_mode)
 
 
-def start_move(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+def start_move(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
     if not joint_mode:
         rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
         rtde_c.moveL(POS_UP1, speed, acceleration, async_mode)
@@ -71,13 +71,13 @@ def start_move(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, asyn
         rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
 
     else:
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
         close_gripper()
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
 
 
-def grab_from_back(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+def grab_from_back(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
     if not joint_mode:
         rtde_c.moveL(POS_BACK_UP, speed, acceleration, async_mode)
         rtde_c.moveL(POS_BACK_DOWN, speed, acceleration, async_mode)
@@ -97,7 +97,10 @@ def grab_from_back(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, 
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
 
 
-def rotate_wall_to_back(wall, joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+def rotate_wall_to_back(wall, joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+    if wall not in ['F', 'R', 'L']:
+        raise ValueError('Niepoprawny symbol literowy ruchu')
+
     angle_rotate_dict = {'F': (-np.pi), 'R': (np.pi/2), 'L': (-np.pi/2)}
 
     if not joint_mode:
@@ -125,7 +128,7 @@ def rotate_wall_to_back(wall, joint_mode=False, speed=VELOCITY, acceleration=ACC
     rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
 
 
-def rotate_and_come_back(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+def rotate_and_come_back(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
     if not joint_mode:
         rtde_c.moveL(POS_ABOVE, speed, acceleration, async_mode)
         rtde_c.moveL(POS_IN, speed, acceleration, async_mode)
@@ -168,11 +171,11 @@ def rotate_and_come_back(joint_mode=False, speed=VELOCITY, acceleration=ACCELERA
         rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
 
     else:
-        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
+        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration, async_mode)
+        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration, async_mode)
         open_gripper()
 
-        rtde_c.moveJ(POS_ROTATE_JOINT, speed, acceleration)
+        rtde_c.moveJ(POS_ROTATE_JOINT, speed, acceleration, async_mode)
         close_gripper()
 
         curr_joints = rtde_r.getActualQ()
@@ -186,10 +189,10 @@ def rotate_and_come_back(joint_mode=False, speed=VELOCITY, acceleration=ACCELERA
             curr_joints[5] += np.pi / 2
             next_pos = POS_ABOVE1_JOINT
 
-        rtde_c.moveJ(curr_joints, speed, acceleration)
+        rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
         open_gripper()
 
-        rtde_c.moveJ(next_pos, speed, acceleration)
+        rtde_c.moveJ(next_pos, speed, acceleration, async_mode)
 
         curr_joints = rtde_r.getActualQ()
         if reverse:
@@ -198,88 +201,110 @@ def rotate_and_come_back(joint_mode=False, speed=VELOCITY, acceleration=ACCELERA
             curr_joints[5] -= np.pi
         else:
             curr_joints[5] -= np.pi / 2
-        rtde_c.moveJ(curr_joints, speed, acceleration)
-        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration)
+        rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
+        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration, async_mode)
         close_gripper()
 
-        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration)
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration, async_mode)
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
 
-        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration)
+        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
         open_gripper()
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration)
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
 
 
-def U(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+def leave_cube_earlier(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    if not joint_mode:
+        rtde_c.moveL(POS_UP1, speed, accel, async_mode)
+        open_gripper()
+
+        rtde_c.moveL(POS_UP, speed, accel, async_mode)
+    else:
+        rtde_c.moveJ(POS_UP1_JOINT, speed, accel, async_mode)
+        open_gripper()
+
+        rtde_c.moveJ(POS_UP_JOINT, speed, accel, async_mode)
+
+
+def rotate_green_wall_to_front(mv_blue, joint_mode, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+    if mv_blue in ['R', 'F', 'L']:
+        start_move(joint_mode, speed, acceleration, async_mode)
+        rotate_wall_to_back(mv_blue, joint_mode, speed, acceleration, async_mode)
+
+
+def U(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
     move_U(joint_mode, speed, accel, async_mode=async_mode)
 
 
-def U_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+def U_prim(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
     move_U(joint_mode, speed, accel, reverse=True, async_mode=async_mode)
 
 
-def U2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+def U2(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
     move_U(joint_mode, speed, accel, double=True, async_mode=async_mode)
 
 
-def move_U(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
+def move_U(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
     start_move(joint_mode, speed, acceleration, async_mode)
     rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
 
 
-def F(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def F(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_F(joint_mode, speed, accel, async_mode=async_mode, rotate=rotate)
 
 
-def F_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def F_prim(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_F(joint_mode, speed, accel, reverse=True, async_mode=async_mode, rotate=rotate)
 
 
-def F2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def F2(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_F(joint_mode, speed, accel, double=True, async_mode=async_mode, rotate=rotate)
 
 
-def move_F(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
+def move_F(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
     start_move(joint_mode, speed, acceleration, async_mode)
     rotate_wall_to_back('F', joint_mode, speed, acceleration, async_mode)
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
+    else:
+        leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
 
 
-def R(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def R(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_R(joint_mode, speed, accel, async_mode=async_mode, rotate=rotate)
 
 
-def R_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def R_prim(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_R(joint_mode, speed, accel, reverse=True, async_mode=async_mode, rotate=rotate)
 
 
-def R2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def R2(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_R(joint_mode, speed, accel, double=True, async_mode=async_mode, rotate=rotate)
 
 
-def move_R(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
+def move_R(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
     start_move(joint_mode, speed, acceleration, async_mode)
     rotate_wall_to_back('R', joint_mode, speed, acceleration, async_mode)
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
+    else:
+        leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
 
-
-def B(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def B(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_B(joint_mode, speed, accel, async_mode=async_mode, rotate=rotate)
 
 
-def B_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def B_prim(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_B(joint_mode, speed, accel, reverse=True, async_mode=async_mode, rotate=rotate)
 
 
-def B2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def B2(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_B(joint_mode, speed, accel, double=True, async_mode=async_mode, rotate=rotate)
 
 
-def move_B(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
+def move_B(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
     if not joint_mode:
         rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
     else:
@@ -287,41 +312,45 @@ def move_B(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
+    else:
+        leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
 
 
-def L(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def L(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_L(joint_mode, speed, accel, async_mode=async_mode, rotate=rotate)
 
 
-def L_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def L_prim(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_L(joint_mode, speed, accel, reverse=True, async_mode=async_mode, rotate=rotate)
 
 
-def L2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def L2(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_L(joint_mode, speed, accel, double=True, async_mode=async_mode, rotate=rotate)
 
 
-def move_L(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
+def move_L(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
     start_move(joint_mode, speed, acceleration, async_mode)
     rotate_wall_to_back('L', joint_mode, speed, acceleration, async_mode)
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
+    else:
+        leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
 
 
-def D(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def D(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_D(joint_mode, speed, accel, async_mode=async_mode, rotate=rotate)
 
 
-def D_prim(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def D_prim(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_D(joint_mode, speed, accel, reverse=True, async_mode=async_mode, rotate=rotate)
 
 
-def D2(joint_mode=False, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
+def D2(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_D(joint_mode, speed, accel, double=True, async_mode=async_mode, rotate=rotate)
 
 
-def move_D(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
+def move_D(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
     if not joint_mode:
         rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
         grab_from_back(joint_mode, speed, acceleration, async_mode)
@@ -340,6 +369,8 @@ def move_D(joint_mode=False, speed=VELOCITY, acceleration=ACCELERATION, reverse=
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
+    else:
+        leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
 
 
 # POS_CAM_JOINT = [-0.042, -2.072, -0.5866, -2.072, 3.195, 2.5454]
@@ -511,7 +542,5 @@ def prepare_before_start_moves(camera_callback, speed=VELOCITY, acceleration=ACC
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
     open_gripper()
-
-    time.sleep(0)
 
     return roi, edge, ang

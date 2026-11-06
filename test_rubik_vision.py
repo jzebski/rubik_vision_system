@@ -336,7 +336,44 @@ correct_tile_colors_test = {0: [TileColor.GREEN, TileColor.ORANGE, TileColor.GRE
                        280: [TileColor.ORANGE, TileColor.WHITE, TileColor.BLUE, TileColor.YELLOW, TileColor.ORANGE, TileColor.WHITE, TileColor.WHITE, TileColor.BLUE, TileColor.ORANGE],
                        281: [TileColor.RED, TileColor.GREEN, TileColor.WHITE, TileColor.BLUE, TileColor.YELLOW, TileColor.WHITE, TileColor.GREEN, TileColor.WHITE, TileColor.GREEN],
                        282: [TileColor.GREEN, TileColor.GREEN, TileColor.WHITE, TileColor.YELLOW, TileColor.RED, TileColor.WHITE, TileColor.YELLOW, TileColor.GREEN, TileColor.WHITE],
-                       283: [TileColor.WHITE, TileColor.RED, TileColor.BLUE, TileColor.RED, TileColor.YELLOW, TileColor.YELLOW, TileColor.RED, TileColor.WHITE, TileColor.YELLOW]
+                       283: [TileColor.WHITE, TileColor.RED, TileColor.BLUE, TileColor.RED, TileColor.YELLOW, TileColor.YELLOW, TileColor.RED, TileColor.WHITE, TileColor.YELLOW],
+                       284: [TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE, TileColor.WHITE, TileColor.WHITE, TileColor.RED, TileColor.RED, TileColor.GREEN],
+                       285: [TileColor.GREEN, TileColor.RED, TileColor.GREEN, TileColor.GREEN, TileColor.ORANGE, TileColor.BLUE, TileColor.BLUE, TileColor.YELLOW, TileColor.WHITE],
+                       286: [TileColor.RED, TileColor.RED, TileColor.BLUE, TileColor.BLUE, TileColor.GREEN, TileColor.YELLOW, TileColor.GREEN, TileColor.RED, TileColor.YELLOW],
+                       287: [TileColor.GREEN, TileColor.RED, TileColor.RED, TileColor.WHITE, TileColor.WHITE, TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE],
+                       288: [TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE, TileColor.WHITE, TileColor.WHITE, TileColor.RED, TileColor.RED, TileColor.GREEN],
+                       289: [TileColor.GREEN, TileColor.RED, TileColor.RED, TileColor.WHITE, TileColor.WHITE, TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE],
+                       290: [TileColor.BLUE, TileColor.YELLOW, TileColor.WHITE, TileColor.GREEN, TileColor.BLUE, TileColor.BLUE, TileColor.WHITE, TileColor.WHITE, TileColor.YELLOW],
+                       291: [TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE, TileColor.WHITE, TileColor.WHITE, TileColor.RED, TileColor.RED, TileColor.GREEN],
+                       292: [TileColor.RED, TileColor.GREEN, TileColor.BLUE, TileColor.ORANGE, TileColor.RED, TileColor.BLUE, TileColor.YELLOW, TileColor.GREEN, TileColor.RED],
+                       293: [TileColor.RED, TileColor.ORANGE, TileColor.ORANGE, TileColor.WHITE, TileColor.RED, TileColor.GREEN, TileColor.BLUE, TileColor.GREEN, TileColor.BLUE],
+                       294: [TileColor.GREEN, TileColor.RED, TileColor.RED, TileColor.WHITE, TileColor.BLUE, TileColor.YELLOW, TileColor.GREEN, TileColor.BLUE, TileColor.WHITE],
+                       295: [TileColor.YELLOW, TileColor.ORANGE, TileColor.RED, TileColor.WHITE, TileColor.WHITE, TileColor.RED, TileColor.WHITE, TileColor.YELLOW, TileColor.BLUE],
+                       296: [TileColor.RED, TileColor.WHITE, TileColor.GREEN, TileColor.YELLOW, TileColor.YELLOW, TileColor.ORANGE, TileColor.WHITE, TileColor.BLUE, TileColor.GREEN],
+                       297: [TileColor.YELLOW, TileColor.YELLOW, TileColor.ORANGE, TileColor.GREEN, TileColor.BLUE, TileColor.GREEN, TileColor.WHITE, TileColor.RED, TileColor.RED],
+                       298: [TileColor.ORANGE, TileColor.WHITE, TileColor.BLUE, TileColor.YELLOW, TileColor.RED, TileColor.RED, TileColor.WHITE, TileColor.ORANGE, TileColor.ORANGE],
+                       299: [TileColor.RED, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.WHITE, TileColor.YELLOW, TileColor.YELLOW, TileColor.WHITE, TileColor.WHITE],
+                       300: [TileColor.WHITE, TileColor.WHITE, TileColor.YELLOW, TileColor.YELLOW, TileColor.WHITE, TileColor.ORANGE, TileColor.BLUE, TileColor.RED, TileColor.RED],
+                       301: [TileColor.YELLOW, TileColor.BLUE, TileColor.WHITE, TileColor.BLUE, TileColor.ORANGE, TileColor.YELLOW, TileColor.BLUE, TileColor.RED, TileColor.GREEN],
+                       302: [TileColor.YELLOW, TileColor.WHITE, TileColor.ORANGE, TileColor.YELLOW, TileColor.WHITE, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.WHITE],
+                       303: [TileColor.RED, TileColor.BLUE, TileColor.YELLOW, TileColor.WHITE, TileColor.ORANGE, TileColor.BLUE, TileColor.ORANGE, TileColor.ORANGE, TileColor.ORANGE],
+                       304: [TileColor.RED, TileColor.WHITE, TileColor.GREEN, TileColor.GREEN, TileColor.BLUE, TileColor.GREEN, TileColor.BLUE, TileColor.ORANGE, TileColor.ORANGE],
+                       305: [TileColor.RED, TileColor.GREEN, TileColor.YELLOW, TileColor.WHITE, TileColor.GREEN, TileColor.YELLOW, TileColor.YELLOW, TileColor.BLUE, TileColor.ORANGE],
+                       306: [TileColor.BLUE, TileColor.YELLOW, TileColor.YELLOW, TileColor.RED, TileColor.RED, TileColor.GREEN, TileColor.RED, TileColor.ORANGE, TileColor.GREEN],
+                       307: [TileColor.BLUE, TileColor.WHITE, TileColor.GREEN, TileColor.RED, TileColor.GREEN, TileColor.GREEN, TileColor.WHITE, TileColor.BLUE, TileColor.BLUE],
+                       308: [TileColor.YELLOW, TileColor.WHITE, TileColor.ORANGE, TileColor.YELLOW, TileColor.WHITE, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.WHITE],
+                       309: [TileColor.BLUE, TileColor.BLUE, TileColor.WHITE, TileColor.GREEN, TileColor.GREEN, TileColor.RED, TileColor.GREEN, TileColor.WHITE, TileColor.BLUE],
+                       310: [TileColor.BLUE, TileColor.RED, TileColor.BLUE, TileColor.GREEN, TileColor.ORANGE, TileColor.BLUE, TileColor.WHITE, TileColor.GREEN, TileColor.WHITE],
+                       311: [TileColor.WHITE, TileColor.BLUE, TileColor.YELLOW, TileColor.WHITE, TileColor.WHITE, TileColor.YELLOW, TileColor.GREEN, TileColor.BLUE, TileColor.RED],
+                       312: [TileColor.ORANGE, TileColor.RED, TileColor.ORANGE, TileColor.RED, TileColor.RED, TileColor.GREEN, TileColor.RED, TileColor.ORANGE, TileColor.WHITE],
+                       313: [TileColor.RED, TileColor.ORANGE, TileColor.YELLOW, TileColor.BLUE, TileColor.YELLOW, TileColor.BLUE, TileColor.ORANGE, TileColor.BLUE, TileColor.YELLOW],
+                       314: [TileColor.RED, TileColor.ORANGE, TileColor.RED, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.ORANGE, TileColor.GREEN, TileColor.BLUE],
+                       315: [TileColor.ORANGE, TileColor.GREEN, TileColor.RED, TileColor.ORANGE, TileColor.WHITE, TileColor.RED, TileColor.GREEN, TileColor.WHITE, TileColor.RED],
+                       316: [TileColor.YELLOW, TileColor.RED, TileColor.WHITE, TileColor.GREEN, TileColor.YELLOW, TileColor.RED, TileColor.GREEN, TileColor.YELLOW, TileColor.BLUE],
+                       317: [TileColor.WHITE, TileColor.GREEN, TileColor.YELLOW, TileColor.YELLOW, TileColor.BLUE, TileColor.RED, TileColor.RED, TileColor.GREEN, TileColor.WHITE],
+                       318: [TileColor.GREEN, TileColor.ORANGE, TileColor.RED, TileColor.BLUE, TileColor.GREEN, TileColor.BLUE, TileColor.YELLOW, TileColor.ORANGE, TileColor.ORANGE],
+                       319: [TileColor.RED, TileColor.BLUE, TileColor.BLUE, TileColor.GREEN, TileColor.YELLOW, TileColor.BLUE, TileColor.ORANGE, TileColor.WHITE, TileColor.BLUE],
+                       320: [TileColor.WHITE, TileColor.RED, TileColor.WHITE, TileColor.RED, TileColor.ORANGE, TileColor.GREEN, TileColor.BLUE, TileColor.BLUE, TileColor.BLUE]
                             }
 
 
@@ -412,7 +449,7 @@ def test_all_imgs(dir, prepare_data_for_train=False):
 
 # # ------- Przygotowanie wszystkich obrazków testowych (skopiowanie do jednego folderu i numeracja) -------
 # prepare_all_imgs(paths_list, out_dir)
-prepare_all_imgs(["./cam_images_4"], out_dir, offset=310)
+# prepare_all_imgs(["./cam_images_4"], out_dir, offset=310)
 
 
 # # ------- Zapisanie poprawnych wartości do treningu do pliku .json -------
