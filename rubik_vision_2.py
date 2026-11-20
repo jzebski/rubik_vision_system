@@ -627,15 +627,15 @@ def is_square_and_color_correct(contour, img_hsv, img_rgb,
         r_std, g_std, b_std = rgb_std
         print(f"Odch. standardowe pikseli dla RGB:   {r_std:.3f},  {g_std:.3f},  {b_std:.3f}")
 
-    if check_color_uniformity(rgb_std, r_std_max=sq_rgb_std_max, g_std_max=sq_rgb_std_max, b_std_max=sq_rgb_std_max)[0]:
-        if print_logs:
-            print("Kolor konturu jednolity\n")
-            print("Kontur kafelka: ")
-            print("\nKafelek znaleziony")
-    else:
-        if print_logs:
-            print("Kolor konturu niejednolity")
-        return False, 0
+    # if check_color_uniformity(rgb_std, r_std_max=sq_rgb_std_max, g_std_max=sq_rgb_std_max, b_std_max=sq_rgb_std_max)[0]:
+    #     if print_logs:
+    #         print("Kolor konturu jednolity\n")
+    #         print("Kontur kafelka: ")
+    #         print("\nKafelek znaleziony")
+    # else:
+    #     if print_logs:
+    #         print("Kolor konturu niejednolity")
+    #     return False, 0
 
     return True, contour_surf_area
 
@@ -2168,7 +2168,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
     # for nc in new_contours:
     #     draw_contour(img_with_contours_animated, nc)
     #     cv2.imshow("Kontury", img_with_contours_animated)
-    #     cv2.waitKey(500)
+    #     cv2.waitKey(1000)
 
     if print_logs:
         img_with_contours = img.copy()
@@ -2659,7 +2659,7 @@ def scan_wall_with_cam(pipeline, walls_scanned, wall_deg_list, cam_roi, cube_edg
         # frame_detailed = cv2.resize(frame_cut, (0, 0), fx=zoom, fy=zoom, interpolation=cv2.INTER_CUBIC)
 
         # # -> zapis skanowanego obrazu do pliku (opcjonalny)
-        random_nr = random.randint(50000, 70000)
+        random_nr = random.randint(70000, 100000)
         # temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
         temp_file_name = f"cam_images/wall_{random_nr}.jpg"
         cv2.imwrite(temp_file_name, frame_detailed)
@@ -2742,9 +2742,9 @@ roi_dict = {0: [0.1, 0.8, 0.14, 0.9],
 
 
 # # ------------------------------- TEST DLA WSZYSTKICH OBRAZÓW ---------------------------------
-# j_min = 294
+# j_min = 302
 #
-# for i in range(310):
+# for i in range(406):
 #     if i >= j_min:
 #         if i in roi_dict.keys():
 #             roi = roi_dict[i]

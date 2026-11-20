@@ -1,9 +1,9 @@
 import cv2
 import numpy as np
 
-# import moves_rtde
+import moves_rtde
 import rubik_vision_2
-# from rtde_config import rtde_r, rtde_c, rtde_i_o
+from rtde_config import rtde_r, rtde_c, rtde_i_o
 from rubik_screen import RubikScreen
 from rubik_tile import RubikTile
 from rubik_cube import RubikCube
@@ -13,7 +13,6 @@ from wall_name import WallName
 from copy import deepcopy
 import json
 
-# import moves_rtde
 import pyrealsense2 as rs
 
 import kociemba
@@ -25,8 +24,8 @@ from rubik_vision_2 import detect_wall_fs, rotate_wall, glob_tiles_list
 SIM = False
 JOINT = True
 ASYNC = False
-SPEED = 0.8
-ACCELERATION = 0.5
+SPEED = 2
+ACCELERATION = 1
 PREPARE_CUBE_PARAMETERS = False
 
 
@@ -96,7 +95,7 @@ def test_vision(tests_nr, tests_chosen=None):
             tiles_arr = np.array(tile_colors)
             mid_colors = tiles_arr[:, 4]
 
-            tiles_arr = rotate_to_white_top(tiles_arr, mid_colors)
+            tiles_arr = rotate_to_white_top_in_mid_tiles_list(tiles_arr, mid_colors)
             walls = [WallName.UP, WallName.FRONT, WallName.RIGHT, WallName.BACK, WallName.LEFT, WallName.DOWN]
             tiles_by_wall = [0 for _ in range(6)]
             for j in range(6):
@@ -183,7 +182,7 @@ def moves_sequence(cube, screen, moves_str, disp_time):
     cv2.destroyAllWindows()
 
 
-def rotate_to_white_top(tiles_list, mid_colors):
+def rotate_to_white_top_in_mid_tiles_list(tiles_list, mid_colors):
     new_tiles_list = tiles_list.copy()
     white_loc = np.argwhere(mid_colors == TileColor.WHITE)[0][0]
     new_mid_colors = mid_colors.copy()
@@ -394,11 +393,11 @@ def robot_move_wb(move_str, supervisor, motors, cube, joint_mode):
 
 def robot_move(move_str, joint_mode, vel, acc, async_mode, rotate=True):
     if move_str == "U":
-        moves_rtde.U(joint_mode, vel, acc, async_mode=async_mode, rotate=rotate)
+        moves_rtde.U(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "U'":
-        moves_rtde.U_prim(joint_mode, vel, acc, async_mode=async_mode, rotate=rotate)
+        moves_rtde.U_prim(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "U2":
-        moves_rtde.U2(joint_mode, vel, acc, async_mode=async_mode, rotate=rotate)
+        moves_rtde.U2(joint_mode, vel, acc, async_mode=async_mode)
     elif move_str == "F":
         moves_rtde.F(joint_mode, vel, acc, async_mode=async_mode, rotate=rotate)
     elif move_str == "F'":
@@ -475,10 +474,10 @@ def cube_colors(start_colors, move):
             colors[5] = start_colors[1]
 
         final_colors[0] = colors[3]
-        final_colors[1] = colors[0]
-        final_colors[2] = colors[2]
-        final_colors[3] = colors[5]
-        final_colors[4] = colors[4]
+        final_colors[3] = colors[0]
+        final_colors[4] = colors[2]
+        final_colors[1] = colors[5]
+        final_colors[2] = colors[4]
         final_colors[5] = colors[1]
 
     return final_colors
@@ -497,7 +496,7 @@ def first_move(cb_colors, print_logs=False):
         cb_colors = cube_colors(cb_colors, 'B')
     if print_logs:
         print("Drugi ruch: ", move_second)
-        print("Kolory środków (po obróceniu startowym )", cb_colors)
+        print("Kolory środków (po obróceniu startowym): ", cb_colors)
     ensure_proper_cube_start_rotation(move_first, move_second, joint_mode=JOINT, vel=SPEED, acc=ACCELERATION,
                                       async_mode=ASYNC)
 
@@ -521,7 +520,7 @@ def main():
     tile_size = 50
     rb_screen = RubikScreen(tile_size)
     prepare_cube_params = PREPARE_CUBE_PARAMETERS
-
+    moves_rtde.go_start_pose(speed=SPEED, acceleration=ACCELERATION, async_mode=ASYNC)
 
     # ----- TEST CHWYTAKA -----
     # digital_out_nr = 0
@@ -596,101 +595,77 @@ def main():
     # tile_colors_6 = detect_wall(f'cam_images/wall_5.jpg', wall_deg_list[5])
 
 
-    # # -------------------------------------- ODKOMENTOWAĆ --------------------------------------------
-    # # -------------- SYSTEM WIZYJNY ----------------
-    # pipeline = rs.pipeline()
-    # conf = rs.config()
-    #
-    # # Ustawienia transmisji wideo
-    # conf.enable_stream(rs.stream.color, 1280, 800, rs.format.bgr8, 30)
-    #
-    # # Uruchomienie kamery
-    # pipeline.start(conf)
-    #
-    # # --------------- TEST KAMERY -----------------
-    # # test_camera(pipeline, zoom=2.0, y_up_offset=200, y_down_offset=40, x_left_offset=180, x_right_offset=180)
-    #
-    # wall_deg_list = [3, 1, 1, 1, 1, 3]
-    #
-    # if prepare_cube_params:
-    #     def camera_cap_prepare():
-    #         return rubik_vision_2.prepare_before_start(pipeline)
-    #
-    #     cam_roi, cube_edge, cube_ang = moves_rtde.prepare_before_start_moves(camera_cap_prepare, speed=0.4,
-    #                                                                          acceleration=0.3, async_mode=False)
-    #
-    #     cube_data = {'cam_roi': cam_roi, 'cube_edge': cube_edge, 'cube_ang': cube_ang}
-    #     with open('cube_params.json', 'w') as f:
-    #         json.dump(cube_data, f)
-    #
-    #     print("Sukces - pobrano parametry kostki na obrazie z kamery")
-    #     print("Kończenie pracy robota ...")
-    #     return 0
-    # else:
-    #     with open('cube_params.json', 'r') as f:
-    #         cube_data = json.load(f)
-    #
-    #     cam_roi = cube_data['cam_roi']
-    #     cube_edge = cube_data['cube_edge']
-    #     cube_ang = cube_data['cube_ang']
-    #
-    # def camera_cap(walls_scanned, wall_degs, c_roi, c_edge, c_ang):
-    #     try:
-    #         return rubik_vision_2.scan_wall_with_cam(pipeline, walls_scanned, wall_degs, c_roi, c_edge, c_ang)
-    #     except Exception:
-    #         return False
-    #
-    # try:
-    #     success_flag = moves_rtde.move_to_camera(camera_cap, wall_deg_list, cam_roi, cube_edge, cube_ang, speed=1,
-    #                                              acceleration=0.5, async_mode=False)
-    #     if not success_flag:
-    #         print("Kończenie pracy robota ...")
-    # except Exception as e:
-    #     print("Błąd: ", e)
-    #
-    # print("Wszystkie kolory kostki: ")
-    # for wall in glob_tiles_list:
-    #     print(wall)
-    #
-    # pipeline.stop()
-    # cv2.destroyAllWindows()
+    # # # -------------------------------------- ODKOMENTOWAĆ --------------------------------------------
+    # # # -------------- SYSTEM WIZYJNY ----------------
+    pipeline = rs.pipeline()
+    conf = rs.config()
+
+    # Ustawienia transmisji wideo
+    conf.enable_stream(rs.stream.color, 1280, 800, rs.format.bgr8, 30)
+
+    # Uruchomienie kamery
+    pipeline.start(conf)
+
+    # --------------- TEST KAMERY -----------------
+    # test_camera(pipeline, zoom=2.0, y_up_offset=200, y_down_offset=40, x_left_offset=180, x_right_offset=180)
+
+    wall_deg_list = [3, 1, 1, 1, 1, 3]
+
+    if prepare_cube_params:
+        def camera_cap_prepare():
+            return rubik_vision_2.prepare_before_start(pipeline)
+
+        cam_roi, cube_edge, cube_ang = moves_rtde.prepare_before_start_moves(camera_cap_prepare, speed=0.4,
+                                                                             acceleration=0.3, async_mode=False)
+
+        cube_data = {'cam_roi': cam_roi, 'cube_edge': cube_edge, 'cube_ang': cube_ang}
+        with open('cube_params.json', 'w') as f:
+            json.dump(cube_data, f)
+
+        print("Sukces - pobrano parametry kostki na obrazie z kamery")
+        print("Kończenie pracy robota ...")
+        return 0
+    else:
+        with open('cube_params.json', 'r') as f:
+            cube_data = json.load(f)
+
+        cam_roi = cube_data['cam_roi']
+        cube_edge = cube_data['cube_edge']
+        cube_ang = cube_data['cube_ang']
+
+    def camera_cap(walls_scanned, wall_degs, c_roi, c_edge, c_ang):
+        try:
+            return rubik_vision_2.scan_wall_with_cam(pipeline, walls_scanned, wall_degs, c_roi, c_edge, c_ang)
+        except Exception:
+            return False
+
+    try:
+        success_flag = moves_rtde.move_to_camera(camera_cap, wall_deg_list, cam_roi, cube_edge, cube_ang, speed=1,
+                                                 acceleration=0.5, async_mode=False)
+        if not success_flag:
+            print("Kończenie pracy robota ...")
+    except Exception as e:
+        print("Błąd: ", e)
+
+    print("Wszystkie kolory kostki: ")
+    for wall in glob_tiles_list:
+        print(wall)
+
+    pipeline.stop()
+    cv2.destroyAllWindows()
 
     # tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tile_colors_list
     # mid_colors = np.array([tile_colors_1[4], tile_colors_2[4], tile_colors_3[4], tile_colors_4[4],
     #                        tile_colors_5[4], tile_colors_6[4]])
 
-    tile_colors_O = [TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.GREEN, TileColor.ORANGE,
-                     TileColor.ORANGE, TileColor.YELLOW, TileColor.ORANGE, TileColor.RED]
-    tile_colors_B = [TileColor.ORANGE, TileColor.WHITE, TileColor.GREEN, TileColor.BLUE, TileColor.BLUE,
-                     TileColor.GREEN, TileColor.WHITE, TileColor.RED, TileColor.GREEN]
-    tile_colors_Y = [TileColor.YELLOW, TileColor.BLUE, TileColor.WHITE, TileColor.ORANGE, TileColor.YELLOW,
-                     TileColor.GREEN, TileColor.ORANGE, TileColor.BLUE, TileColor.RED]
-    tile_colors_G = [TileColor.BLUE, TileColor.WHITE, TileColor.WHITE, TileColor.RED, TileColor.GREEN,
-                     TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.ORANGE]
-    tile_colors_W = [TileColor.GREEN, TileColor.YELLOW, TileColor.GREEN, TileColor.YELLOW, TileColor.WHITE,
-                     TileColor.YELLOW, TileColor.YELLOW, TileColor.GREEN, TileColor.RED]
-    tile_colors_R = [TileColor.BLUE, TileColor.WHITE, TileColor.WHITE, TileColor.WHITE, TileColor.RED, TileColor.RED,
-                     TileColor.BLUE, TileColor.YELLOW, TileColor.YELLOW]
-
-    glob_tiles_list = [rotate_wall(tile_colors_O, 0),
-                       rotate_wall(tile_colors_B, 0),
-                       rotate_wall(tile_colors_Y, 0),
-                       rotate_wall(tile_colors_G, 0),
-                       rotate_wall(tile_colors_W, 0),
-                       rotate_wall(tile_colors_R, 0)
-                       ]
-
-    cv2.waitKey(0)
-
     mid_colors = np.array([glob_tiles_list[0][4], glob_tiles_list[1][4], glob_tiles_list[2][4], glob_tiles_list[3][4],
                            glob_tiles_list[4][4], glob_tiles_list[5][4]])
-
 
     # tiles_list = np.array(
     #     [tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6])
 
     tiles_list = glob_tiles_list.copy()
-    tiles_list = rotate_to_white_top(tiles_list, mid_colors)
+    tiles_list = rotate_to_white_top_in_mid_tiles_list(tiles_list, mid_colors)
     tile_colors_1, tile_colors_2, tile_colors_3, tile_colors_4, tile_colors_5, tile_colors_6 = tiles_list
 
     tiles_up = [RubikTile(tile_colors_1[i], WallName.UP, i) for i in range(9)]
@@ -714,95 +689,86 @@ def main():
     cube_kociemba = convert_to_kociemba(rb_cube)
     moves = kociemba.solve(cube_kociemba)
     moves_sequence(rb_cube, rb_screen, moves, 250)
+    print("Lista ruchów w notacji Kociemby: ")
+    print(moves)
     cv2.waitKey(0)
 
+
+    # ----- POPRAWNA ORIENTACJA KOSTKI PRZED STARTEM -----------
     cube_colors_prev = [mid_colors[1], mid_colors[0], mid_colors[4], mid_colors[5], mid_colors[2], mid_colors[3]]
-    print("xd_", cube_colors_prev)
+    print("Kolory środków (tuż po zeskanowaniu kostki): ", cube_colors_prev)
     first_move(cube_colors_prev)
-
-    moves = moves.split()
-    colors = [TileColor.WHITE, TileColor.GREEN, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.YELLOW]
-    mv = moves[0]
-    for i in range(len(moves)):
-        colors = cube_colors(colors, mv)
-        next_mv = moves[(i + 1) % len(moves)]
-        mv = decide_move_based_on_act_cube_rotation(colors, next_mv)
-
-    print(f"\nLista ruchów: \n {moves}")
-    print("\n", colors)
 
 
     # # ------------ PRZYKŁADOWY TEST SYSTEMU WIZYJNEGO NA STATYCZNYM OBRAZIE ------------
     # test_vision(13)
 
 
-    # # ------------- UR3 MOVES ---------------
-    #
-    # sim = SIM
-    # joint_mode = JOINT
-    # async_mode = ASYNC
-    # speed = SPEED
-    # acceleration = ACCELERATION
-    # time_step = 0
-    # supervisor = None
-    # motors = None
-    # cube = None
-    # if sim:               # GENEROWANIE MAPY I ROBOTA W SYMULACJI
-    #     supervisor = Supervisor()
-    #     time_step = int(supervisor.getBasicTimeStep())
-    #
-    #     JOINT_NAMES = [
-    #         'shoulder_pan_joint', 'shoulder_lift_joint', 'elbow_joint',
-    #         'wrist_1_joint', 'wrist_2_joint', 'wrist_3_joint'
-    #     ]
-    #     motors = [supervisor.getDevice(name) for name in JOINT_NAMES]
-    #
-    #     moves_rtde_wb.go_home(supervisor, motors)
-    #     moves_rtde_wb.open_gripper(supervisor)
-    #
-    #     cube = generate_cube(supervisor, size=0.056, x=-0.25, y=0.328, z=0.09)
-    #     generate_table(supervisor, 'PLANSZA_1', x=0, y=0.328, z=0.015, dx=1, dy=0.16, dz=0.03)
-    #     generate_table(supervisor, 'PLANSZA_2', x=0, y=0.272, z=0.044, dx=1, dy=0.05, dz=0.028)
-    #     generate_table(supervisor, 'PLANSZA_3', x=0, y=0.384, z=0.044, dx=1, dy=0.05, dz=0.028)
-    #     generate_table(supervisor, 'PLANSZA_4', x=0.331, y=0.328, z=0.044, dx=0.338, dy=0.062, dz=0.028)
-    #     generate_table(supervisor, 'PLANSZA_5', x=-0.2, y=0.328, z=0.044, dx=0.6, dy=0.062, dz=0.028)
-    #     create_gripper(supervisor)
-    #
-    # else:
-    #     moves_rtde.go_start_pose(speed, acceleration)
-    #     print("\nAktualna pozycja TCP: ")
-    #     print(rtde_r.getActualTCPPose())
-    #     print("\nAktualne kąty na przegubach: ")
-    #     print(rtde_r.getActualQ())
-    #     moves_rtde.open_gripper()
-    #
-    # colors = [TileColor.WHITE, TileColor.GREEN, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.YELLOW]
-    # # moves = "D'"
-    # moves = moves.split()
-    # mv = moves[0]
-    # for i in range(len(moves)):
-    #     if sim:
-    #         robot_move_wb(mv, supervisor, motors, cube, joint_mode)
-    #         act_rad = moves_rtde_wb.rtde_r.getActualQ()
-    #         act_tcp = moves_rtde.rtde_r.getActualTCPPose()
-    #     else:
-    #         if i == 0:
-    #             pass
-    #         robot_move(mv, joint_mode, speed, acceleration, async_mode)
-    #         act_rad = moves_rtde.rtde_r.getActualQ()
-    #         act_tcp = moves_rtde.rtde_r.getActualTCPPose()
-    #
-    #     colors = cube_colors(colors, mv)
-    #     print("\nAktualna lista kolorów: ", colors)
-    #
-    #     print(f"\nWykonano ruch: {mv}\nAktualna pozycja TCP : {act_tcp}\nAktualne kąty jointów (rad): {act_rad}")
-    #     next_mv = moves[(i + 1) % len(moves)]
-    #     mv = decide_move_based_on_act_cube_rotation(colors, next_mv)
-    #
-    # if sim:
-    #     while supervisor.step(time_step) != -1:
-    #         moves_rtde_wb.sync_step(supervisor, motors, time_step)
-    #         pass
+    # # --------------------- RUCHY UR3 ------------------------
+
+    sim = SIM
+    joint_mode = JOINT
+    async_mode = ASYNC
+    speed = SPEED
+    acceleration = ACCELERATION
+    time_step = 0
+    supervisor = None
+    motors = None
+    cube = None
+    if sim:               # GENEROWANIE MAPY I ROBOTA W SYMULACJI
+        supervisor = Supervisor()
+        time_step = int(supervisor.getBasicTimeStep())
+
+        JOINT_NAMES = [
+            'shoulder_pan_joint', 'shoulder_lift_joint', 'elbow_joint',
+            'wrist_1_joint', 'wrist_2_joint', 'wrist_3_joint'
+        ]
+        motors = [supervisor.getDevice(name) for name in JOINT_NAMES]
+
+        moves_rtde_wb.go_home(supervisor, motors)
+        moves_rtde_wb.open_gripper(supervisor)
+
+        cube = generate_cube(supervisor, size=0.056, x=-0.25, y=0.328, z=0.09)
+        generate_table(supervisor, 'PLANSZA_1', x=0, y=0.328, z=0.015, dx=1, dy=0.16, dz=0.03)
+        generate_table(supervisor, 'PLANSZA_2', x=0, y=0.272, z=0.044, dx=1, dy=0.05, dz=0.028)
+        generate_table(supervisor, 'PLANSZA_3', x=0, y=0.384, z=0.044, dx=1, dy=0.05, dz=0.028)
+        generate_table(supervisor, 'PLANSZA_4', x=0.331, y=0.328, z=0.044, dx=0.338, dy=0.062, dz=0.028)
+        generate_table(supervisor, 'PLANSZA_5', x=-0.2, y=0.328, z=0.044, dx=0.6, dy=0.062, dz=0.028)
+        create_gripper(supervisor)
+
+    else:
+        print("\nAktualna pozycja TCP: ")
+        print(rtde_r.getActualTCPPose())
+        print("\nAktualne kąty na przegubach: ")
+        print(rtde_r.getActualQ())
+        moves_rtde.open_gripper()
+
+    colors = [TileColor.WHITE, TileColor.GREEN, TileColor.RED, TileColor.BLUE, TileColor.ORANGE, TileColor.YELLOW]
+    moves = moves.split()
+    mv = moves[0]
+    for i in range(len(moves)):
+        if sim:
+            robot_move_wb(mv, supervisor, motors, cube, joint_mode)
+            act_rad = moves_rtde_wb.rtde_r.getActualQ()
+            act_tcp = moves_rtde.rtde_r.getActualTCPPose()
+        else:
+            if i == 0:
+                pass
+            robot_move(mv, joint_mode, speed, acceleration, async_mode)
+            act_rad = moves_rtde.rtde_r.getActualQ()
+            act_tcp = moves_rtde.rtde_r.getActualTCPPose()
+
+        colors = cube_colors(colors, mv)
+        print("\nAktualna lista kolorów: ", colors)
+
+        print(f"\nWykonano ruch: {mv}\nAktualna pozycja TCP : {act_tcp}\nAktualne kąty jointów (rad): {act_rad}")
+        next_mv = moves[(i + 1) % len(moves)]
+        mv = decide_move_based_on_act_cube_rotation(colors, next_mv)
+
+    if sim:
+        while supervisor.step(time_step) != -1:
+            moves_rtde_wb.sync_step(supervisor, motors, time_step)
+            pass
 
 
     # ---------- Skrypt testowy na rzeczywistym robocie ----------
@@ -810,14 +776,9 @@ def main():
     # test_gripper()
     # robot_move("U", joint_mode=True, async_mode=True)
 
+    print("\nZakończono pracę robota")
+    return 0
+
 
 if __name__ == "__main__":
     main()
-
-
-# Znane problemy:
-# ---> Przy zbyt odległej kostce - detekcja problematyczna
-# ---> Obraz z kamery nie powinien być obrócony o więcej niż 45 stopni
-# ---> Problemy z ekstrapolacją przy 6 znalezionych kafelkach - problemy z identyfikacją minimów lokalnych
-#       (przerwy między kafelkami)
-# ---> grupowanie (klasteryzacja) kafelków - możliwe znalezienie zbyt małej liczby kafelków

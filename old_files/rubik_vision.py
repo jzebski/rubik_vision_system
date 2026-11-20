@@ -1384,7 +1384,7 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
         raise TypeError("Niepoprawny typ argumentu 1.: Akceptowane typy to string (ścieżka do pliku z obrazem) "
                         "lub numpy.ndarray (obraz)")
 
-    im_size = 720
+    im_size = 360
 
     if isinstance(roi, List):
         if len(roi) == 4:
@@ -1398,10 +1398,6 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
 
     im_bgr_gauss = cv2.GaussianBlur(im, (11, 11), 0)
     im_HSV = cv2.cvtColor(im_bgr_gauss, cv2.COLOR_BGR2HSV)
-
-    img_segmented = rubik_segmentation(im_HSV)
-    # cv2.imshow("Segmentacja", img_segmented)
-    # cv2.waitKey(0)
 
     img_tiles_found = im.copy()
     img_tiles_mids_all = im.copy()
@@ -1489,6 +1485,7 @@ def detect_wall(file_path_or_img, wall_deg=0, roi=None, print_logs=False):
     #     draw_contour(img_tiles_found, c, color=[80, 80, 80], thickness=2)
     #     cv2.imshow("Wszystkie kontury: ", img_tiles_found)
     #     cv2.waitKey(1000)
+    cv2.waitKey(0)
 
     perimeter_list = []
     for i in range(len(contours)):
@@ -1902,6 +1899,68 @@ img_nr = 8
 
 # test_imgs(10, en_logs=False)
 # cv2.waitKey(0)
-
 # print("\nKolory kafelków: ", tc)
+
+roi_dict = {0: [0.1, 0.8, 0.14, 0.9],
+            1: [0.5, 0.75, 0.4, 0.6],
+            2: [0.1, 0.8, 0.14, 0.9],
+            4: [0.3, 0.9, 0.4, 0.8],
+            5: [0.1, 0.8, 0.14, 0.9],
+            10: [0.3, 0.9, 0.4, 0.8],
+            11: [0.1, 0.8, 0.14, 0.9],
+            13: [0.3, 0.9, 0.4, 0.8],
+            14: [0.1, 0.8, 0.14, 0.9],
+            17: [0.3, 0.9, 0.4, 0.8],
+            18: [0.1, 0.8, 0.14, 0.9],
+            20: [0.3, 0.9, 0.4, 0.8],
+            21: [0.1, 0.8, 0.14, 0.9],
+            23: [0.3, 0.9, 0.4, 0.8],
+            24: [0.1, 0.8, 0.14, 0.9],
+            26: [0.3, 0.9, 0.4, 0.8],
+            27: [0.1, 0.8, 0.14, 0.9],
+            30: [0.3, 0.9, 0.4, 0.8],
+            32: [0.1, 0.8, 0.14, 0.9],
+            34: [0, 0.6, 0.14, 0.9],
+            35: [0.3, 0.9, 0.4, 0.8],
+            36: [0.1, 0.8, 0.14, 0.9],
+            37: [0.1, 0.7, 0.4, 0.8],
+            38: [0.1, 0.8, 0.14, 0.9],
+            49: [0.1, 0.7, 0.4, 0.8],
+            50: [0.1, 0.8, 0.14, 0.9],
+            54: [0.1, 0.7, 0.4, 0.8],
+            55: [0.1, 0.8, 0.14, 0.9],
+            58: [0, 0.7, 0.4, 0.8],
+            59: [0.1, 0.8, 0.14, 0.9],
+            61: [0.1, 0.7, 0.4, 0.8],
+            62: [0.1, 0.8, 0.14, 0.9],
+            66: [0, 0.6, 0.14, 0.9],
+            77: [0.1, 0.8, 0.14, 0.9],
+            93: [0, 0.6, 0.14, 0.9],
+            94: [0.1, 0.8, 0.14, 0.9],
+            120: [0, 0.6, 0.14, 0.9],
+            136: [0.1, 0.8, 0.14, 0.9],
+            187: [0.4, 0.9, 0.4, 0.7],
+            189: [0.3, 0.7, 0.4, 0.7],
+            190: [0.1, 0.8, 0.14, 0.9],
+            214: [0.3, 0.7, 0.4, 0.7],
+            220: [0.4, 0.9, 0.4, 0.7],
+            223: [0.6, 0.9, 0.4, 0.7],
+            224: [0.4, 0.9, 0.4, 0.7],
+            249: [0.3, 0.7, 0.4, 0.7],
+            252: [0.4, 0.8, 0.4, 0.7],
+            253: [0.4, 0.9, 0.4, 0.7],
+            262: [0, 1, 0, 1]}
+
+# j_min = 302
+#
+# for i in range(406):
+#     if i >= j_min:
+#         if i in roi_dict.keys():
+#             roi = roi_dict[i]
+#         else:
+#             keys = np.array([k for k, v in roi_dict.items()])
+#             keys_lower = keys[keys < i]
+#             roi = roi_dict[keys_lower[-1]]
+#         i1 = detect_wall(f"../all_photos/{i}.jpg", 0, roi=roi, print_logs=True)
+
 
