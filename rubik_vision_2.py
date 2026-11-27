@@ -18,7 +18,7 @@ import joblib
 from typing import List
 
 
-glob_tiles_list = []
+glob_tiles_list = [None] * 6
 cube_points = []
 COLORS_KNN_MODEL = joblib.load('color_classifier.pkl')
 
@@ -430,7 +430,7 @@ def group_by_len(edges, min_dist=20, print_logs=False):
     return groups_mean
 
 
-def find_lost_contours(all_contours, square_contours_with_area, mids_found_num, img_hsv, img_rgb, img_lab,
+def find_lost_contours(all_contours, square_contours_with_area, mids_found_num, img_hsv,
                        edge_approx=30, ang_eps=10, edge_len_eps=0.25, min_area_coef=1.2,
                        max_area=12500, nonsq_red_dist_eps=0.45, nonsq_red_ang_eps=0.3, nonsq_group_min_dist=20,
                        nonsq_inn_cont_k=0.65, nonsq_l_std_max=39, nonsq_ab_std_max=21, light_bg=True, print_logs=False):
@@ -441,9 +441,6 @@ def find_lost_contours(all_contours, square_contours_with_area, mids_found_num, 
         areas_mean = edge_approx ** 2
     else:
         areas_mean = sum(areas) / len(areas)
-
-    # img = np.zeros((428, 480, 3))
-    # img_2 = np.zeros((428, 480, 3))
 
     if print_logs:
         print("\nŚrednie pole: ", areas_mean)
@@ -466,22 +463,14 @@ def find_lost_contours(all_contours, square_contours_with_area, mids_found_num, 
                     print("\nOdrzucono kontur - zbyt duże pole powierzchni: ", area)
                     continue
             else:
-                # draw_contour(img, cont, color=(127, 127, 127))
-                # cv2.imshow("Kontur przed redukcją", img)
-                # cv2.waitKey(500)
-
                 perimeter = cv2.arcLength(cont, False)
-                cont = reduce_contour_size(cont, perimeter, dist_eps=nonsq_red_dist_eps, ang_eps=nonsq_red_ang_eps,
-                                           print_logs=print_logs)
 
+                cont = cv2.approxPolyDP(cont, 0.05 * perimeter, True)
+                cont = [cont[i][0] for i in range(len(cont))]
                 cont = np.array(cont)
+
                 if print_logs:
                     print("Kontur uproszczony: ", cont)
-
-                # if print_logs:
-                #     draw_contour(img_2, cont, color=(255, 255, 255))
-                #     cv2.imshow("Kontury po redukcji", img_2)
-                #     cv2.waitKey(1)
 
                 areas = []
                 edges = []
@@ -537,7 +526,6 @@ def find_lost_contours(all_contours, square_contours_with_area, mids_found_num, 
 
                 inn_cont = inner_contour(cont, k=nonsq_inn_cont_k)
                 hsv_mean, _ = colors_mean_std_in_circuit(img_hsv, inn_cont)
-                _, lab_std = colors_mean_std_in_circuit(img_lab, inn_cont)
 
                 if not is_color_correct([hsv_mean], light_background=light_bg):
                     if print_logs:
@@ -547,17 +535,6 @@ def find_lost_contours(all_contours, square_contours_with_area, mids_found_num, 
                 if print_logs:
                     h_mean, s_mean, v_mean = hsv_mean
                     print(f"\nŚrednia pikseli dla HSV:   {h_mean:.3f},  {s_mean:.3f},  {v_mean:.3f}")
-                    l_std, a_std, b_std = lab_std
-                    print(f"Odch. standardowe pikseli dla LAB:   {l_std:.3f},  {a_std:.3f},  {b_std:.3f}")
-
-                if check_color_uniformity_lab(lab_std, l_std_max=nonsq_l_std_max, a_std_max=nonsq_ab_std_max,
-                                              b_std_max=nonsq_ab_std_max)[0]:
-                    if print_logs:
-                        print("Kolor konturu jednolity")
-                else:
-                    if print_logs:
-                        print("Kolor konturu niejednolity")
-                    continue
 
                 if print_logs:
                     print("Zaakceptowano kontur")
@@ -624,18 +601,6 @@ def is_square_and_color_correct(contour, img_hsv, img_rgb,
     if print_logs:
         h_mean, s_mean, v_mean = hsv_mean
         print(f"\nŚrednia pikseli dla HSV:   {h_mean:.3f},  {s_mean:.3f},  {v_mean:.3f}")
-        r_std, g_std, b_std = rgb_std
-        print(f"Odch. standardowe pikseli dla RGB:   {r_std:.3f},  {g_std:.3f},  {b_std:.3f}")
-
-    # if check_color_uniformity(rgb_std, r_std_max=sq_rgb_std_max, g_std_max=sq_rgb_std_max, b_std_max=sq_rgb_std_max)[0]:
-    #     if print_logs:
-    #         print("Kolor konturu jednolity\n")
-    #         print("Kontur kafelka: ")
-    #         print("\nKafelek znaleziony")
-    # else:
-    #     if print_logs:
-    #         print("Kolor konturu niejednolity")
-    #     return False, 0
 
     return True, contour_surf_area
 
@@ -1705,8 +1670,6 @@ def oriented_bounding_box_for_angle(mid_points, angle_deg):
 
 def update_mid_points_locations_through_bounding_box(mid_points, ang, size=0.9):
     new_mid_points = []
-    # min_rect = cv2.minAreaRect(mid_points)
-    # bounding_box = cv2.boxPoints(min_rect).astype(int)
     bounding_box = oriented_bounding_box_for_angle(mid_points, np.rad2deg(ang))
     bounding_box = inner_contour(bounding_box, k=size)
 
@@ -1957,6 +1920,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
         # -------------- ZESTAW PARAMETRÓW WEJŚCIOWYCH SYSTEMU WIZYJNEGO ---------------
 
         # Filtr bilateralny
+        # Filtr bilateralny
         bfilt_d = 9
         bfilt_sigma_color = 75
         bfilt_sigma_space = 75
@@ -2202,6 +2166,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
             # cv2.imshow("Kwadraty", img_square_cont)
             # cv2.waitKey(1000)
 
+
     if print_time_data or print_logs:
         te_square = time.time()
         ts_group = time.time()
@@ -2253,7 +2218,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
         print("\n\n----- POSZUKIWANIE KONTURÓW INNYCH NIŻ KWADRATOWE -----")
 
     lost_contours, lost_contours_edges, lost_contours_angles = find_lost_contours(new_contours, square_contours_grouped,
-                        len(mids_1), img_HSV, img_bfilt, img_LAB, edge_approx=edge_len, max_area=nonsq_max_area,
+                        len(mids_1), img_HSV, edge_approx=edge_len, max_area=nonsq_max_area,
                         edge_len_eps=nonsq_edge_len_eps, ang_eps=nonsq_ang_eps, min_area_coef=nonsq_min_area_coef,
                         nonsq_red_dist_eps=nonsq_red_dist_eps, nonsq_red_ang_eps=nonsq_red_ang_eps,
                         nonsq_group_min_dist=nonsq_group_min_dist, nonsq_inn_cont_k=nonsq_inn_cont_k,
@@ -2287,7 +2252,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
 
         if draw_imgs:
             for c in lost_contours:
-                draw_contour(img_square_cont, c, color=(255, 255, 255), thickness=2)
+                draw_contour(img_square_cont, c, color=(0, 0, 0), thickness=2)
                 cv2.imshow("Kwadraty", img_square_cont)
                 cv2.waitKey(1)
 
@@ -2342,6 +2307,15 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
         print("\nŚrodki segmentów: ", mids_segments)
         if draw_imgs:
             draw_mids(mids_segments, segmented_img)
+            # target_id = 49
+            # print("s1: ", segmented_img[149, 211])
+            # print("s2: ", segmented_img[211, 211])
+            # print("s_1: ", segments[149, 211])
+            # print("s_2: ", segments[211, 211])
+            # mask = (segments == target_id)
+            #
+            # # Zaznaczenie segmentu jaskrawym kolorem (wartości w label2rgb są z zakresu 0.0 - 1.0)
+            # segmented_img[mask] = [255, 255, 255]
             cv2.imshow("Segmenty + srodki: ", segmented_img)
             cv2.waitKey(1)
 
@@ -2417,6 +2391,9 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
     else:
         raise Exception("Nie znaleziono konturu żadnego kafelka")
 
+    if len(all_mids) != 9:
+        raise Exception("Niepoprawna liczba środków ciężkości kafelków ścianki kostki (powinno być 9)")
+
     if print_time_data or print_logs:
         te_rec = time.time()
         ts_bbox = time.time()
@@ -2462,15 +2439,16 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
         hsv_mean, _ = colors_mean_std_in_circuit(img_HSV, char_points)
         hsv_mean = [int(el) for el in hsv_mean]
         hsv_mean_list.append(hsv_mean)
-        color = decide_color_knn(hsv_mean)
-        tile_colors.append(color)
-        if print_logs:
-            h, s, v = hsv_mean
-            print(f"[{int(h)}, {int(s)}, {int(v)}],      {color}")
-            if draw_imgs:
-                color_str = decide_color_str(color)
-                cv2.putText(img_with_colors_detected, color_str, (int(mid[0] - 10), int(mid[1] + 20)),
-                        cv2.FONT_HERSHEY_SIMPLEX, 1, [0, 0, 0], 2)
+        if not return_hsv_values:
+            color = decide_color_knn(hsv_mean)
+            tile_colors.append(color)
+            if print_logs:
+                h, s, v = hsv_mean
+                print(f"[{int(h)}, {int(s)}, {int(v)}],      {color}")
+                if draw_imgs:
+                    color_str = decide_color_str(color)
+                    cv2.putText(img_with_colors_detected, color_str, (int(mid[0] - 10), int(mid[1] + 10)),
+                            cv2.FONT_HERSHEY_SIMPLEX, 1, [0, 0, 0], 2)
 
     if return_hsv_values:
         return hsv_mean_list
@@ -2482,7 +2460,9 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
     if print_logs:
         print("\nLista kolorów (przed obróceniem ścianki - widok bezpośrednio z kamery):")
         print(tile_colors)
+    print("Przed obrotem: ", tile_colors)
     tile_colors = rotate_wall(tile_colors, wall_deg)
+
     if print_logs:
         print("\nLista kolorów (po obróceniu ścianki):")
         print(tile_colors)
@@ -2621,7 +2601,11 @@ def scan_wall_with_cam(pipeline, walls_scanned, wall_deg_list, cam_roi, cube_edg
     act_time = time.time()
     max_try_time = 30
 
-    for _ in range(5):
+    required_matches = 4
+    consecutive_matches = 0
+    last_colors = None
+
+    for _ in range(20):
         pipeline.wait_for_frames()
 
     while (act_time - start_time) < max_try_time:
@@ -2631,16 +2615,9 @@ def scan_wall_with_cam(pipeline, walls_scanned, wall_deg_list, cam_roi, cube_edg
             print("Błąd frames.get_color_frame()")
             return False
 
-        # # -> konwersja klatki wideo na format macierzy Numpy
+        # -> konwersja klatki wideo na format macierzy Numpy
         frame = np.asanyarray(col_frame.get_data())
 
-        # y_up_offset = 170
-        # y_down_offset = -30
-        # x_left_offset = 60
-        # x_right_offset = 110
-        # zoom = 6.0
-
-        # # -> wybranie ROI (Region of Interest)
         h, w, _ = frame.shape
         cam_x, cam_y, cam_width, cam_height = cam_roi
 
@@ -2649,42 +2626,61 @@ def scan_wall_with_cam(pipeline, walls_scanned, wall_deg_list, cam_roi, cube_edg
         start_y = int(cam_y)
         end_y = int(cam_y + cam_height)
 
-        # start_y, end_y = int(h / 2 - y_up_offset), int(h / 2 + y_down_offset)
-        # start_x, end_x = int(w / 2 - x_left_offset), int(w / 2 + x_right_offset)
-
         frame_cut = frame[start_y:end_y, start_x:end_x]
 
         frame_size = 360
         frame_detailed = cv2.resize(frame_cut, (frame_size, frame_size), interpolation=cv2.INTER_CUBIC)
-        # frame_detailed = cv2.resize(frame_cut, (0, 0), fx=zoom, fy=zoom, interpolation=cv2.INTER_CUBIC)
 
-        # # -> zapis skanowanego obrazu do pliku (opcjonalny)
-        random_nr = random.randint(70000, 100000)
-        # temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
-        temp_file_name = f"cam_images/wall_{random_nr}.jpg"
+        # -> zapis skanowanego obrazu do pliku (opcjonalny)
+        random_nr = random.randint(140000, 150000)
+        temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
+        temp_file_name_2 = f"cam_images/wall_{random_nr}.jpg"
         cv2.imwrite(temp_file_name, frame_detailed)
+        cv2.imwrite(temp_file_name_2, frame_detailed)
 
-        print(f"Analiza ścianki nr: {walls_scanned}")
-
-        # --------- PODLĄD NA KAMERZE ---------
-        # cv2.imshow("Obraz z kamery: ", frame_detailed)
-        # cv2.waitKey(1)
+        print(f"Analiza ścianki nr: {walls_scanned} (próba {consecutive_matches + 1}/{required_matches})")
         try:
             colors = detect_wall_fs(frame_detailed, wall_deg=wall_deg_list[walls_scanned], pred_cube_edge=cube_edge,
                                     pred_cube_ang=cube_angle, roi_size=cam_roi[2], read_params_from_file=True)
-            print(f"Zeskanowano ściankę nr: {walls_scanned}\n")
-            glob_tiles_list.append(colors)
-            return True
+
+            colors_list = list(colors)
+
+            if any(wall is not None and wall[4] == colors_list[4] for wall in glob_tiles_list):
+                print(f"Duplikat środka {colors_list[4]} – resetuję licznik i ponawiam...\n")
+                consecutive_matches = 0
+                last_colors = None
+                act_time = time.time()
+                continue
+
+            # Sprawdzenie zgodności z poprzednim odczytem
+            if last_colors is not None and colors_list == last_colors:
+                consecutive_matches += 1
+            else:
+                last_colors = colors_list
+                consecutive_matches = 1
+
+            print(f"Zgodność odczytów: {consecutive_matches}/{required_matches} -> {colors_list}")
+
+            if consecutive_matches >= required_matches:
+                print(f"Zeskanowano ściankę nr: {walls_scanned} (potwierdzono {required_matches}x)\n")
+                glob_tiles_list[walls_scanned] = colors_list
+                print(glob_tiles_list)
+                return True
+
         except Exception as e:
-            print(f"Błąd analizy: {e}\n")
+            print(f"Błąd analizy (resetuję licznik): {e}\n")
+            consecutive_matches = 0
+            last_colors = None
+
         act_time = time.time()
+
     print("Maksymalny czas dostępny na skanowanie upłynął")
 
     colors_str = input("Wprowadź wektor barw ścianki kostki ręcznie: ")
     allowed_chars = set("WGRBOY")
     if len(colors_str) == 9 and set(colors_str).issubset(allowed_chars):
         colors_tc = [tile_colors_strings_inv[col] for col in colors_str]
-        glob_tiles_list.append(colors_tc)
+        glob_tiles_list[walls_scanned] = colors_tc
         return True
     else:
         raise Exception("Niepoprawny string wektora barw ścianki kostki")
@@ -2742,9 +2738,9 @@ roi_dict = {0: [0.1, 0.8, 0.14, 0.9],
 
 
 # # ------------------------------- TEST DLA WSZYSTKICH OBRAZÓW ---------------------------------
-# j_min = 302
+# j_min = 417
 #
-# for i in range(406):
+# for i in range(418):
 #     if i >= j_min:
 #         if i in roi_dict.keys():
 #             roi = roi_dict[i]
@@ -2753,4 +2749,4 @@ roi_dict = {0: [0.1, 0.8, 0.14, 0.9],
 #             keys_lower = keys[keys < i]
 #             roi = roi_dict[keys_lower[-1]]
 #         i1 = detect_wall_fs(f"all_photos/{i}.jpg", 0, roi=roi, print_logs=True,
-#                             print_time_data=True, draw_imgs=True, read_params_from_file=True)
+#                             print_time_data=True, draw_imgs=True, read_params_from_file=True, print_all_segments_data=True)

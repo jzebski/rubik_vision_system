@@ -7,6 +7,10 @@ from rtde_config import rtde_c, rtde_r, rtde_i_o
 from rubik_vision_2 import glob_tiles_list
 
 
+VELOCITY = 1
+ACCELERATION = 0.5
+
+
 def pos_joint_deg2rad(pos):
     return [np.deg2rad(joint) for joint in pos]
 
@@ -14,36 +18,40 @@ def pos_joint_deg2rad(pos):
 POS_HOME = [-1.5708, -1.7453, -1.0472, -1.9199, 1.5708, 0]
 POS_START = pos_joint_deg2rad([0, -107.15, 50.47, -117.21, 90, 180])
 
-POS_UP_JOINT = pos_joint_deg2rad([-28.61, -115.85, -47.42, -106.56, 90, 154.23])
-POS_UP1_JOINT = pos_joint_deg2rad([-28.66, -113.51, -67.1, -89.22, 90.1, 154.23])
-
 POS_CAM_JOINT = pos_joint_deg2rad([-2.41, -118.72, -33.62, -118.72, 183.06, 0])
 POS_CAM2_JOINT = pos_joint_deg2rad([-2.41, -118.72, -33.62, -118.72, 183.06, 180])
 
-POS_BACK_JOINT = pos_joint_deg2rad([-209.2, -58.16, 104.63, -47.33, 151.98, 90.48])
-POS_BACK_DOWN_JOINT = pos_joint_deg2rad([-194.43, -57.75, 103.88, -47.97, 166.74, 89.49])
-POS_BACK_UP_JOINT = pos_joint_deg2rad([-194.38, -69.5, 94.18, -25.7, 166.84, 90.31])
-POS_UP4_JOINT = pos_joint_deg2rad([-208.73, -70.14, 94.1, -24.44, 152.49, 90.87])
+POS_ABOVE_JOINT = [-0.4281, -2.511, -0.1386, -2.0548, 1.5782, 2.7179]
 
-POS_UPR_JOINT = pos_joint_deg2rad([-28.61, -115.85, -47.42, -106.56, 90, 244.23])
-POS_UP1R_JOINT = pos_joint_deg2rad([-28.66, -113.51, -67.1, -89.22, 90.1, 244.23])
+POS_IN_JOINT = [-0.4297, -2.3601, -0.6635, -1.6806, 1.581, 2.7177]
+POS_IN = [0.3834, -0.2959, 0.1066, 2.2244, 2.2148, 0.0211]
 
-POS_UPL_JOINT = pos_joint_deg2rad([-28.61, -115.85, -47.42, -106.56, 90, 64.23])
-POS_UP1L_JOINT = pos_joint_deg2rad([-28.66, -113.51, -67.1, -89.22, 90.1, 64.23])
+POS_ABOVE = [0.3834, -0.2959, 0.154, 2.2244, 2.2148, 0.0211]
+POS_ABOVE1 = [0.3834, -0.2959, 0.154, -3.1338, 0.0067, -0.0174]
+POS_ABOVE2 = [0.3834, -0.2959, 0.154, -2.2074, 2.2166, -0.0036]
+POS_ABOVE3 = [0.3834, -0.2959, 0.154, 0.0066, 3.1304, 0.012]
 
-POS_UPB_JOINT = pos_joint_deg2rad([-28.61, -115.85, -47.42, -106.56, 90, 334.23])
-POS_UP1B_JOINT = pos_joint_deg2rad([-28.66, -113.51, -67.1, -89.22, 90.1, 334.23])
+POS_ROTATE = [0.3834, -0.2959, 0.1187, 2.2244, 2.2148, 0.0211]
 
-POS_ABOVE_JOINT = pos_joint_deg2rad([-22.62, -141.56, -1.01, -127.25, 89.73, 159.57])
-POS_ABOVE1_JOINT = pos_joint_deg2rad([-22.62, -141.56, -1.01, -127.25, 89.73, 249.57])
-POS_ABOVE2_JOINT = pos_joint_deg2rad([-22.62, -141.56, -1.01, -127.25, 89.73, 339.57])
-POS_ABOVE3_JOINT = pos_joint_deg2rad([-22.62, -141.56, -1.01, -127.25, 89.73, 69.57])
+POS_UP_HIGHER_JOINT = [-0.5018, -2.0982, -0.7998, -1.8073, 1.5822, 2.6462]
+POS_UP1_HIGHER_JOINT = [-0.5022, -2.072, -0.9866, -1.6468, 1.5832, 2.6463]
 
-POS_IN_JOINT = pos_joint_deg2rad([-22.54, -130.25, -39.77, -99.81, 90, 159.74])
-POS_ROTATE_JOINT = pos_joint_deg2rad([-22.5, -133.11, -27.33, -109.39, 89.93, 159.74])
+POS_UP_JOINT = [-0.5018, -2.0982, -0.7998, -1.8073, 1.5822, 2.6462]
+POS_UP1_JOINT = [-0.5025, -2.0685, -1.073, -1.5639, 1.5837, 2.6463]
 
-VELOCITY = 1
-ACCELERATION = 0.5
+POS_UPR_JOINT = [-0.5018, -2.0982, -0.7998, -1.8073, 1.5822, 2.6462 + 1.5708]
+POS_UP1R_JOINT = [-0.5025, -2.0685, -1.073, -1.5639, 1.5837, 2.6463 + 1.5708]
+
+POS_UPL_JOINT = [-0.5018, -2.0982, -0.7998, -1.8073, 1.5822, 2.6462 - 1.5708]
+POS_UP1L_JOINT = [-0.5025, -2.0685, -1.073, -1.5639, 1.5837, 2.6463 - 1.5708]
+
+POS_UPB_JOINT = [-0.5018, -2.0982, -0.7998, -1.8073, 1.5822, 2.6462 + 3.1416]
+POS_UP1B_JOINT = [-0.5025, -2.0685, -1.073, -1.5639, 1.5837, 2.6463 + 3.1416]
+
+POS_BACK_JOINT = [-3.6591, -0.9355, 1.7291, -0.8088, 2.6443, 1.5787]
+POS_BACK_DOWN_JOINT = [-3.3251, -0.9365, 1.7314, -0.8424, 2.978, 1.5465]
+POS_BACK_UP_JOINT = [-3.3243, -1.127, 1.5909, -0.4938, 2.9797, 1.5641]
+POS_UP4_JOINT = [-3.6473, -1.1193, 1.5699, -0.4606, 2.6569, 1.5847]
 
 
 # FUNKCJA umożliwiająca otwarcie chwytaka
@@ -51,26 +59,23 @@ def open_gripper():
     rtde_i_o.setStandardDigitalOut(5, True)
 
 
+# FUNKCJA umożliwiająca zamknięcie chwytaka
 def close_gripper():
     rtde_i_o.setStandardDigitalOut(5, False)
 
 
+# FUNKCJA umożliwiająca dojazd do pozycji domowej
 def go_home(speed=VELOCITY, acceleration=ACCELERATION):
     rtde_c.moveJ(POS_HOME, speed, acceleration)
 
 
+# FUNKCJA umożliwiająca dojazd do pozycji startowej (dla rozwiązywania kostki Rubika)
 def go_start_pose(speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
     rtde_c.moveJ(POS_START, speed, acceleration, async_mode)
 
 
 def start_move(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
-    if not joint_mode:
-        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
-        rtde_c.moveL(POS_UP1, speed, acceleration, async_mode)
-        close_gripper()
-        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
-
-    else:
+    if joint_mode:
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
         rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
         close_gripper()
@@ -78,16 +83,7 @@ def start_move(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, async
 
 
 def grab_from_back(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
-    if not joint_mode:
-        rtde_c.moveL(POS_BACK_UP, speed, acceleration, async_mode)
-        rtde_c.moveL(POS_BACK_DOWN, speed, acceleration, async_mode)
-        rtde_c.moveL(POS_BACK, speed, acceleration, async_mode)
-        close_gripper()
-
-        rtde_c.moveL(POS_UP4, speed, acceleration, async_mode)
-        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
-
-    else:
+    if joint_mode:
         rtde_c.moveJ(POS_BACK_UP_JOINT, speed, acceleration), async_mode
         rtde_c.moveJ(POS_BACK_DOWN_JOINT, speed, acceleration, async_mode)
         rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration, async_mode)
@@ -103,17 +99,7 @@ def rotate_wall_to_back(wall, joint_mode=True, speed=VELOCITY, acceleration=ACCE
 
     angle_rotate_dict = {'F': (-np.pi), 'R': (np.pi/2), 'L': (-np.pi/2)}
 
-    if not joint_mode:
-        pos_up_dict = {'F': POS_UPB, 'R': POS_UPL, 'L': POS_UPR}
-        pos_down_dict = {'F': POS_UP1B, 'R': POS_UP1L, 'L': POS_UP1R}
-
-        rtde_c.moveL(pos_up_dict[wall], speed, acceleration, async_mode)
-        rtde_c.moveL(pos_down_dict[wall], speed, acceleration, async_mode)
-
-        open_gripper()
-        rtde_c.moveL(pos_up_dict[wall], speed, acceleration, async_mode)
-
-    else:
+    if joint_mode:
         pos_up_joint_dict = {'F': POS_UPB_JOINT, 'R': POS_UPL_JOINT, 'L': POS_UPR_JOINT}
         pos_down_joint_dict = {'F': POS_UP1B_JOINT, 'R': POS_UP1L_JOINT, 'L': POS_UP1R_JOINT}
 
@@ -123,18 +109,18 @@ def rotate_wall_to_back(wall, joint_mode=True, speed=VELOCITY, acceleration=ACCE
         open_gripper()
         rtde_c.moveJ(pos_up_joint_dict[wall], speed, acceleration, async_mode)
 
-    curr_joints = rtde_r.getActualQ()
-    curr_joints[5] = curr_joints[5] + angle_rotate_dict[wall]
-    rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
+        curr_joints = rtde_r.getActualQ()
+        curr_joints[5] = curr_joints[5] + angle_rotate_dict[wall]
+        rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
 
 
 def rotate_and_come_back(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False):
-    if not joint_mode:
-        rtde_c.moveL(POS_ABOVE, speed, acceleration, async_mode)
-        rtde_c.moveL(POS_IN, speed, acceleration, async_mode)
+    if joint_mode:
+        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_IN, speed/10, acceleration/5, async_mode)
         open_gripper()
 
-        rtde_c.moveL(POS_ROTATE, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_ROTATE, speed/10, acceleration/5, async_mode)
         close_gripper()
 
         curr_joints = rtde_r.getActualQ()
@@ -151,48 +137,7 @@ def rotate_and_come_back(joint_mode=True, speed=VELOCITY, acceleration=ACCELERAT
         rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
         open_gripper()
 
-        rtde_c.moveL(next_pos, speed, acceleration, async_mode)
-        curr_joints = rtde_r.getActualQ()
-        if reverse:
-            curr_joints[5] += np.pi / 2
-        elif double:
-            curr_joints[5] -= np.pi
-        else:
-            curr_joints[5] -= np.pi / 2
-        rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
-        rtde_c.moveL(POS_IN, speed, acceleration, async_mode)
-        close_gripper()
-
-        rtde_c.moveL(POS_ABOVE, speed, acceleration, async_mode)
-        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
-
-        rtde_c.moveL(POS_UP1, speed, acceleration, async_mode)
-        open_gripper()
-        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
-
-    else:
-        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration, async_mode)
-        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration, async_mode)
-        open_gripper()
-
-        rtde_c.moveJ(POS_ROTATE_JOINT, speed, acceleration, async_mode)
-        close_gripper()
-
-        curr_joints = rtde_r.getActualQ()
-        if reverse:
-            curr_joints[5] -= np.pi / 2
-            next_pos = POS_ABOVE3_JOINT
-        elif double:
-            curr_joints[5] += np.pi
-            next_pos = POS_ABOVE2_JOINT
-        else:
-            curr_joints[5] += np.pi / 2
-            next_pos = POS_ABOVE1_JOINT
-
-        rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
-        open_gripper()
-
-        rtde_c.moveJ(next_pos, speed, acceleration, async_mode)
+        rtde_c.moveL(next_pos, speed/10, acceleration/5, async_mode)
 
         curr_joints = rtde_r.getActualQ()
         if reverse:
@@ -202,24 +147,19 @@ def rotate_and_come_back(joint_mode=True, speed=VELOCITY, acceleration=ACCELERAT
         else:
             curr_joints[5] -= np.pi / 2
         rtde_c.moveJ(curr_joints, speed, acceleration, async_mode)
-        rtde_c.moveJ(POS_IN_JOINT, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_IN, speed/10, acceleration/5, async_mode)
         close_gripper()
 
-        rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration, async_mode)
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+        rtde_c.moveL(POS_ABOVE, speed/10, acceleration/5, async_mode)
+        rtde_c.moveJ(POS_UP_HIGHER_JOINT, speed, acceleration, async_mode)
 
-        rtde_c.moveJ(POS_UP1_JOINT, speed, acceleration, async_mode)
+        rtde_c.moveJ(POS_UP1_HIGHER_JOINT, speed, acceleration, async_mode)
         open_gripper()
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
 
 
 def leave_cube_earlier(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
-    if not joint_mode:
-        rtde_c.moveL(POS_UP1, speed, accel, async_mode)
-        open_gripper()
-
-        rtde_c.moveL(POS_UP, speed, accel, async_mode)
-    else:
+    if joint_mode:
         rtde_c.moveJ(POS_UP1_JOINT, speed, accel, async_mode)
         open_gripper()
 
@@ -305,9 +245,7 @@ def B2(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, ro
 
 
 def move_B(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
-    if not joint_mode:
-        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
-    else:
+    if joint_mode:
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
@@ -351,14 +289,7 @@ def D2(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, ro
 
 
 def move_D(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=False, double=False, async_mode=False, rotate=True):
-    if not joint_mode:
-        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
-        grab_from_back(joint_mode, speed, acceleration, async_mode)
-        rtde_c.moveL(POS_UP1, speed, acceleration, async_mode)
-        open_gripper()
-        rtde_c.moveL(POS_UP, speed, acceleration, async_mode)
-
-    else:
+    if joint_mode:
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
         grab_from_back(joint_mode, speed, acceleration, async_mode)
         rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration, async_mode)
@@ -371,11 +302,6 @@ def move_D(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=F
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
     else:
         leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
-
-
-# POS_CAM_JOINT = [-0.042, -2.072, -0.5866, -2.072, 3.195, 2.5454]
-# POS_UP_JOINT = [-0.5962, -2.0715, -0.5866, -2.0542, 1.5708, 2.5454]
-# POS_UP1_JOINT = [-0.5962, -1.9636, -1.2613, -1.4874, 1.5708, 2.5454]
 
 
 def move_to_camera(camera_callback, wall_deg_list, cam_roi, cube_edge, cube_ang, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
@@ -544,3 +470,18 @@ def prepare_before_start_moves(camera_callback, speed=VELOCITY, acceleration=ACC
     open_gripper()
 
     return roi, edge, ang
+
+
+def place_cube_properly(speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+    open_gripper()
+    rtde_c.moveJ(POS_ABOVE_JOINT, speed, acceleration, async_mode)
+
+    rtde_c.moveL(POS_IN, speed/10, acceleration/5, async_mode)
+    close_gripper()
+
+    rtde_c.moveL(POS_ABOVE, speed/10, acceleration/5, async_mode)
+    rtde_c.moveJ(POS_UP_HIGHER_JOINT, speed, acceleration, async_mode)
+    rtde_c.moveJ(POS_UP1_HIGHER_JOINT, speed, acceleration, async_mode)
+    open_gripper()
+
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
