@@ -164,7 +164,7 @@ def moveJ_sync(supervisor, motors, target_q, speed, accel, time_step=16):
         curr_q = rtde_r.getActualQ()
         q_err = np.linalg.norm(np.array(target_q) - np.array(curr_q))
 
-        if ((q_err < 0.05) or (6.33 > q_err > 6.28 ))  and rtde_c.isSteady():
+        if ((q_err < 0.05) or (6.33 > q_err > 6.28 )) and rtde_c.isSteady():
             break
 
 

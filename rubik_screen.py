@@ -55,7 +55,7 @@ class RubikScreen:
         self.tile_size = tile_size
         self.width = 14 * tile_size
         self.height = 11 * tile_size
-        self.screen = np.zeros((self.height, self.width, 3), dtype="uint8")     # Na starcie czarny ekran
+        self.screen = 60 * np.ones((self.height, self.width, 3), dtype="uint8")     # Na starcie czarny ekran
 
 
     # METODA realizująca wyświetlenie okna
@@ -100,18 +100,20 @@ class RubikScreen:
             print("Błąd - kostka jest niekompletna")
 
         # Narysowanie linii pionowych siatki okna 2D (w tym konturów kafelków dla lepszej widoczności siatki kostki)
-        for i in range(13):
+        for i in range(14):
+            th = 1 + 2 * int(i in [1, 4, 7, 10, 13])
             if 4 <= i <= 7:
-                cv2.line(self.screen, (i * ts, ts), (i * ts, self.height - ts), [0, 0, 0], 1)
+                cv2.line(self.screen, (i * ts, ts), (i * ts, self.height - ts), [0, 0, 0], th)
             else:
-                cv2.line(self.screen, (i * ts, 4 * ts), (i * ts, self.height - 4 * ts), [0, 0, 0], 1)
+                cv2.line(self.screen, (i * ts, 4 * ts), (i * ts, self.height - 4 * ts), [0, 0, 0], th)
 
         # Narysowanie linii poziomych siatki okna 2D (w tym konturów kafelków dla lepszej widoczności siatki kostki)
-        for j in range(10):
+        for j in range(11):
+            th = 1 + 2 * int(j in [1, 4, 7, 10])
             if 4 <= j <= 7:
-                cv2.line(self.screen, (ts, j * ts), (self.width - ts, j * ts), [0, 0, 0], 1)
+                cv2.line(self.screen, (ts, j * ts), (self.width - ts, j * ts), [0, 0, 0], th)
             else:
-                cv2.line(self.screen, (4 * ts, j * ts), (self.width - 7 * ts, j * ts), [0, 0, 0], 1)
+                cv2.line(self.screen, (4 * ts, j * ts), (self.width - 7 * ts, j * ts), [0, 0, 0], th)
 
 
     # METODA umożliwiająca wyświetlenie listy wykonywanych ruchów (w notacji Kociemby) do animacji wyglądu kostki

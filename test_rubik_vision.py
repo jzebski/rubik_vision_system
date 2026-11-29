@@ -3,6 +3,7 @@ import shutil
 
 import os
 import json
+import time
 
 import numpy as np
 
@@ -454,7 +455,14 @@ def test_all_imgs(dir, prepare_data_for_train=False):
 
 # # ------- Zapisanie poprawnych wartości do treningu do pliku .json -------
 
-# test_all_imgs("all_photos", prepare_data_for_train=False)
+n_tests = 185
+
+time_start = time.time()
+test_all_imgs("all_photos", prepare_data_for_train=False)
+time_end = time.time()
+
+print("\n\nCałkowity czas trwania wszystkich testów: ", time_end - time_start)
+print("\nŚredni czas skanowania pojedynczej ścianki: ", (time_end - time_start) / n_tests)
 
 # # ------- Weryfikacja poprawności utworzonych danych treningowych -------
 # with open('color_data.json', 'r') as f:

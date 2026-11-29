@@ -2182,6 +2182,8 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
     #     cv2.imshow("Kwadraty", img_square_cont)
     #     cv2.waitKey(1000)
 
+    cube_edge_from_calib =  (pred_cube_edge * (vs_img_size / roi_size)) / 3.0
+
     if len(square_contours_grouped) > 0:
         square_contours_grouped, mids_1, dist_arr = remove_duplicate_contours(square_contours_grouped,
                                                                 max_dist=rem_max_dist, print_logs=print_logs)
@@ -2193,12 +2195,16 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
             area_mean /= len(square_contours_grouped)
             edge_len = np.sqrt(area_mean)
         else:
-            edge_len = (pred_cube_edge * (vs_img_size / roi_size)) / 3.0
+            edge_len = cube_edge_from_calib
             area_mean = edge_len ** 2
     else:
-        edge_len = (pred_cube_edge * (vs_img_size / roi_size)) / 3.0
+        edge_len = cube_edge_from_calib
         area_mean = edge_len ** 2
         mids_1 = []
+
+    # if abs(edge_len - cube_edge_from_calib) > 0.3 * cube_edge_from_calib:
+    #     edge_len = cube_edge_from_calib
+    #     area_mean = edge_len ** 2
 
     if print_logs:
         print("\nSzacowane średnie pole kafelka: ", area_mean)
@@ -2738,7 +2744,7 @@ roi_dict = {0: [0.1, 0.8, 0.14, 0.9],
 
 
 # # ------------------------------- TEST DLA WSZYSTKICH OBRAZÓW ---------------------------------
-# j_min = 417
+# j_min = 276
 #
 # for i in range(418):
 #     if i >= j_min:

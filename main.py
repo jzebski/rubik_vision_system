@@ -33,93 +33,6 @@ if SIM:
     from rubik_webots import Supervisor, Motor, generate_table, generate_cube, create_gripper
 
 
-def test_vision(tests_nr, tests_chosen=None):
-    wall_deg_list = [0 for i in range(6)]
-    walls_failed = 0
-    tests_failed = 0
-
-    if tests_chosen is None:
-        tests = [i+1 for i in range(tests_nr)]
-
-    else:
-        tests = tests_chosen.copy()
-
-    all_tests = len(tests)
-    all_walls = all_tests * 6
-
-    start = time.time()
-    for i in tests:
-        img_nr = i
-        flag = False
-        if img_nr == 2:
-            wall_deg_list = [2, 2, 1, 0, 0, 2]
-        elif img_nr == 3:
-            wall_deg_list = [3, 3, 3, 3, 3, 3]
-        elif img_nr == 4:
-            wall_deg_list = [3, 3, 3, 3, 3, 0]
-        elif img_nr == 5:
-            wall_deg_list = [3, 3, 3, 3, 3, 0]
-        elif img_nr == 6:
-            wall_deg_list = [3, 3, 3, 3, 3, 0]
-        elif img_nr == 7:
-            wall_deg_list = [3, 3, 3, 3, 3, 0]
-        elif img_nr == 8:
-            wall_deg_list = [3, 3, 3, 3, 3, 0]
-        elif img_nr == 9:
-            wall_deg_list = [3, 3, 3, 3, 3, 0]
-        elif img_nr == 10:
-            wall_deg_list = [3, 3, 3, 3, 3, 0]
-        elif img_nr == 11:
-            wall_deg_list = [3, 3, 3, 3, 3, 0]
-        elif img_nr == 12:
-            wall_deg_list = [3, 3, 3, 3, 3, 0]
-        elif img_nr == 13:
-            wall_deg_list = [3, 3, 3, 3, 3, 0]
-
-        tile_colors = [0 for _ in range(6)]
-        for j in range(6):
-            try:
-                tile_colors[j] = detect_wall_fs(f'photos/{img_nr}/image{j}.jpeg', wall_deg_list[j])
-            except Exception as e:
-                print(f" !!! TEST {i}, ścianka {j} - BŁĄD: {e}")
-                walls_failed += 1
-                flag = True
-            else:
-                print(f"TEST {i}, ścianka {j} - detekcja OK")
-
-        if flag:
-            print(f"\n !!! TEST {i} - detekcja BŁĄD\n")
-            tests_failed += 1
-        else:
-            tiles_arr = np.array(tile_colors)
-            mid_colors = tiles_arr[:, 4]
-
-            tiles_arr = rotate_to_white_top_in_mid_tiles_list(tiles_arr, mid_colors)
-            walls = [WallName.UP, WallName.FRONT, WallName.RIGHT, WallName.BACK, WallName.LEFT, WallName.DOWN]
-            tiles_by_wall = [0 for _ in range(6)]
-            for j in range(6):
-                tiles_by_wall[j] = [RubikTile(tiles_arr[j, k], walls[j], k) for k in range(9)]
-
-            rb_cube = RubikCube(tiles_by_wall)
-
-            cube_kociemba = convert_to_kociemba(rb_cube)
-            try:
-                _ = kociemba.solve(cube_kociemba)
-            except Exception as e:
-                print(f"\n !!! TEST {i} - rozwiązanie BŁĄD: {e}\n")
-                tests_failed += 1
-            else:
-                print(f"\nTEST {i} - rozwiązanie OK\n")
-
-    stop = time.time()
-
-    print("\n----------------------------------\n")
-    print(f"Ścianki poprawne: {all_walls - walls_failed}/{all_walls}")
-    print(f"Rozwiązania poprawne: {all_tests - tests_failed}/{all_tests}")
-
-    print(f"Czas analizy jednej ścianki: {(stop - start)/all_walls} sekundy ")
-
-
 def test_gripper(digital_out_nr=0):
     rtde_i_o.setStandardDigitalOut(digital_out_nr, False)
     time.sleep(1)
@@ -729,7 +642,7 @@ def main():
 
     cube_kociemba = convert_to_kociemba(rb_cube)
     moves = kociemba.solve(cube_kociemba)
-    moves_sequence(rb_cube, rb_screen, moves, 250)
+    moves_sequence(rb_cube, rb_screen, moves, 600)
     print("Lista ruchów w notacji Kociemby: ")
     print(moves)
     cv2.waitKey(0)
