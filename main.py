@@ -1,8 +1,8 @@
 import cv2
 import numpy as np
 
-# import moves_rtde
-# from rtde_config import rtde_r, rtde_c, rtde_i_o
+import moves_rtde
+from rtde_config import rtde_r, rtde_c, rtde_i_o
 from rubik_screen import RubikScreen
 from rubik_tile import RubikTile
 from rubik_cube import RubikCube
@@ -453,62 +453,7 @@ def main():
     # tiles_list = np.array([white_tiles, green_tiles, red_tiles, blue_tiles, orange_tiles, yellow_tiles])
 
 
-    # -------------- TEST dla kamery Internetowej (z telefonu) ----------------
-    # # wall_deg_list = [3, 3, 3, 3, 3, 3]
-    # # tile_colors_1 = detect_wall(f'cam_images/wall_0.jpg', wall_deg_list[0])
-    # # tile_colors_2 = detect_wall(f'cam_images/wall_1.jpg', wall_deg_list[1])
-    # # tile_colors_3 = detect_wall(f'cam_images/wall_2.jpg', wall_deg_list[2])
-    # # tile_colors_4 = detect_wall(f'cam_images/wall_3.jpg', wall_deg_list[3])
-    # # tile_colors_5 = detect_wall(f'cam_images/wall_4.jpg', wall_deg_list[4])
-    # # tile_colors_6 = detect_wall(f'cam_images/wall_5.jpg', wall_deg_list[5])
-    # #
-    # # cap = cv2.VideoCapture('http://192.168.101.107:4747/video')
-    # # cap = cv2.VideoCapture(1)
-    # # walls_scanned = 0
-    # # time_interval = 5.0
-    # # wall_deg_list = [0, 0, 0, 0, 0, 1]
-    # # scan_time = time.time()
-    # # tile_colors_list = []
-    # # while walls_scanned < 6:
-    # #     ret, frame = cap.read()
-    # #     if not ret:
-    # #         break
-    # #     time_lapse = time.time() - scan_time
-    # #     err = False
-    # #     if time_lapse >= time_interval:
-    # #         temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
-    # #         cv2.imwrite(temp_file_name, frame)
-    # #         print(f"Analiza ścianki nr: {walls_scanned}")
-    # #         try:
-    # #             colors = detect_wall(temp_file_name, wall_deg=wall_deg_list[walls_scanned])
-    # #             tile_colors_list.append(colors)
-    # #             print(f"Zeskanowano ściankę nr {walls_scanned}\n")
-    # #
-    # #             walls_scanned += 1
-    # #             scan_time = time.time()
-    # #         except Exception as e:
-    # #             err = True
-    # #             print(f"Błąd analizy: {e}\n")
-    # #     else:
-    # #         cv2.putText(frame, f"Skan za: {round(time_interval - time_lapse, 1)}s (Zeskanowano {walls_scanned}/6)",
-    # #                     (10, 30), cv2.FONT_HERSHEY_SIMPLEX, 0.7, (0, 0, 255), 2)
-    # #         cv2.imshow("Obraz z kamery", frame)
-    # #         cv2.waitKey(1)
-    # #
-    # # cap.release()
-    # # cv2.destroyAllWindows()
-    # #
-
-
-    # ------------------- TEST dla kamery Realsense D455  ---------------------
-    # wall_deg_list = [3, 3, 3, 3, 3, 3]
-    # tile_colors_1 = detect_wall(f'cam_images/wall_0.jpg', wall_deg_list[0])
-    # tile_colors_2 = detect_wall(f'cam_images/wall_1.jpg', wall_deg_list[1])
-    # tile_colors_3 = detect_wall(f'cam_images/wall_2.jpg', wall_deg_list[2])
-    # tile_colors_4 = detect_wall(f'cam_images/wall_3.jpg', wall_deg_list[3])
-    # tile_colors_5 = detect_wall(f'cam_images/wall_4.jpg', wall_deg_list[4])
-    # tile_colors_6 = detect_wall(f'cam_images/wall_5.jpg', wall_deg_list[5])
-
+    time_vs_start = time.time()
 
     # # # -------------------------------------- ODKOMENTOWAĆ --------------------------------------------
     # # # -------------- SYSTEM WIZYJNY ----------------
@@ -630,6 +575,8 @@ def main():
     # rb_cube = convert_from_kociemba('URLUUUDUURRFRRDBBRFFFFFFFFDDDLDDDRUDLLRLLLBLLUBBRBBBBU')
     # rb_cube = convert_from_kociemba('UBBBUBDRLDDURRLLDRFDBLFULRUFFBDDLBUUFRRBLURFDRULFBLFFD')
 
+    time_vs_end = time.time()
+
     rb_screen.draw_cube(rb_cube)
     rb_screen.show()
 
@@ -651,6 +598,8 @@ def main():
     # ----- POPRAWNA ORIENTACJA KOSTKI PRZED STARTEM -----------
     cube_colors_prev = [mid_colors[1], mid_colors[0], mid_colors[4], mid_colors[5], mid_colors[2], mid_colors[3]]
     print("Kolory środków (tuż po zeskanowaniu kostki): ", cube_colors_prev)
+
+    time_move_start = time.time()
 
     moves_rtde.open_gripper()
     first_move(cube_colors_prev)
@@ -726,11 +675,15 @@ def main():
             moves_rtde_wb.sync_step(supervisor, motors, time_step)
             pass
 
+    time_move_end = time.time()
 
     # ---------- Skrypt testowy na rzeczywistym robocie ----------
     # test_real_robot()
     # test_gripper()
     # robot_move("U", joint_mode=True, async_mode=True)
+
+    print("Czas skanowania: ", time_vs_end - time_vs_start)
+    print("Czas wykonywania ruchów: ", time_move_end - time_move_start)
 
     print("\nZakończono pracę robota")
     return 0

@@ -446,6 +446,8 @@ def test_all_imgs(dir, prepare_data_for_train=False):
             if i == max(all_imgs_test_idx):
                 tests_num = max(all_imgs_test_idx.shape)    # liczba wszystkich testów
                 print(f"Liczba testów zakończonych sukcesem: {tests_passed}/{tests_num}")
+                acc = (tests_passed/tests_num) * 100
+                print(f"Dokładność systemu wizyjnego (na zbiorze testowym): {acc::3f}")
 
 
 # # ------- Przygotowanie wszystkich obrazków testowych (skopiowanie do jednego folderu i numeracja) -------

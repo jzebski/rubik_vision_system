@@ -80,6 +80,22 @@ def start_move(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, async
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
 
 
+def grab_from_top_with_rotated_gripper(wall, joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
+    if joint_mode:
+        if wall not in ['L', 'F']:
+            raise ValueError('Niepoprawny symbol literowy ruchu')
+
+        if joint_mode:
+            pos_up_joint_dict = {'F': POS_UPB_JOINT, 'L': POS_UPR_JOINT}
+            pos_down_joint_dict = {'F': POS_DOWNB_JOINT, 'L': POS_DOWNR_JOINT}
+
+            rtde_c.moveJ(pos_up_joint_dict[wall], speed, acceleration, async_mode)
+            rtde_c.moveJ(pos_down_joint_dict[wall], speed, acceleration, async_mode)
+
+            close_gripper()
+            rtde_c.moveJ(pos_up_joint_dict[wall], speed, acceleration, async_mode)
+
+
 def grab_from_back(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
     if joint_mode:
         rtde_c.moveJ(POS_BACK_UP_BEHIND_JOINT, speed, acceleration), async_mode
@@ -88,7 +104,6 @@ def grab_from_back(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, a
         close_gripper()
 
         rtde_c.moveJ(POS_UP_BACK_JOINT, speed, acceleration, async_mode)
-        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
 
 
 def rotate_wall_to_back(wall, joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
@@ -156,12 +171,21 @@ def rotate_and_come_back(joint_mode=True, speed=VELOCITY, acceleration=ACCELERAT
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
 
 
-def leave_cube_earlier(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+def leave_cube(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate_right=False):
     if joint_mode:
-        rtde_c.moveJ(POS_DOWN_JOINT, speed, accel, async_mode)
-        open_gripper()
+        if not rotate_right:
+            rtde_c.moveJ(POS_UP_JOINT, speed, accel, async_mode)
+            rtde_c.moveJ(POS_DOWN_JOINT, speed, accel, async_mode)
+            open_gripper()
 
-        rtde_c.moveJ(POS_UP_JOINT, speed, accel, async_mode)
+            rtde_c.moveJ(POS_UP_JOINT, speed, accel, async_mode)
+
+        else:
+            rtde_c.moveJ(POS_UPR_JOINT, speed, accel, async_mode)
+            rtde_c.moveJ(POS_DOWNR_JOINT, speed, accel, async_mode)
+            open_gripper()
+
+            rtde_c.moveJ(POS_UPR_JOINT, speed, accel, async_mode)
 
 
 def rotate_green_wall_to_front(mv_blue, joint_mode, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
@@ -204,9 +228,10 @@ def move_F(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=F
     rotate_wall_to_back('F', joint_mode, speed, acceleration, async_mode)
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
     else:
-        leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
+        leave_cube(joint_mode, speed, acceleration, async_mode)
 
 
 def R(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
@@ -226,9 +251,10 @@ def move_R(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=F
     rotate_wall_to_back('R', joint_mode, speed, acceleration, async_mode)
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
     else:
-        leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
+        leave_cube(joint_mode, speed, acceleration, async_mode)
 
 def B(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
     move_B(joint_mode, speed, accel, async_mode=async_mode, rotate=rotate)
@@ -247,9 +273,10 @@ def move_B(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=F
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
     else:
-        leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
+        leave_cube(joint_mode, speed, acceleration, async_mode)
 
 
 def L(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
@@ -269,9 +296,10 @@ def move_L(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=F
     rotate_wall_to_back('L', joint_mode, speed, acceleration, async_mode)
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
     else:
-        leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
+        leave_cube(joint_mode, speed, acceleration, async_mode)
 
 
 def D(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False, rotate=True):
@@ -290,13 +318,15 @@ def move_D(joint_mode=True, speed=VELOCITY, acceleration=ACCELERATION, reverse=F
     if joint_mode:
         rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
         grab_from_back(joint_mode, speed, acceleration, async_mode)
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
         rotate_wall_to_back('D', joint_mode, speed, acceleration, async_mode)
 
     grab_from_back(joint_mode, speed, acceleration, async_mode)
     if rotate:
+        rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
         rotate_and_come_back(joint_mode, speed, acceleration, reverse, double, async_mode)
     else:
-        leave_cube_earlier(joint_mode, speed, acceleration, async_mode)
+        leave_cube(joint_mode, speed, acceleration, async_mode)
 
 
 def move_to_camera(camera_callback, wall_deg_list, cam_roi, cube_edge, cube_ang, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
@@ -304,11 +334,7 @@ def move_to_camera(camera_callback, wall_deg_list, cam_roi, cube_edge, cube_ang,
     open_gripper()
 
     # Ścianka U
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWN_JOINT, speed, acceleration, async_mode)
-    close_gripper()
-
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    start_move(True, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
     success = camera_callback(0, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę U")
@@ -322,17 +348,8 @@ def move_to_camera(camera_callback, wall_deg_list, cam_roi, cube_edge, cube_ang,
     time.sleep(sleep_time)
 
     # Ścianka F
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWN_JOINT, speed, acceleration, async_mode)
-    open_gripper()
-
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_BACK_UP_BEHIND_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_BACK_DOWN_BEHIND_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration, async_mode)
-    close_gripper()
-
-    rtde_c.moveJ(POS_UP_BACK_JOINT, speed, acceleration, async_mode)
+    leave_cube(True, speed, acceleration, async_mode)
+    grab_from_back(True, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
     success = camera_callback(1, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę F")
@@ -346,16 +363,8 @@ def move_to_camera(camera_callback, wall_deg_list, cam_roi, cube_edge, cube_ang,
     time.sleep(sleep_time)
 
      # Ścianka R
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWN_JOINT, speed, acceleration, async_mode)
-    open_gripper()
-
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWNR_JOINT, speed, acceleration, async_mode)
-    close_gripper()
-
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    leave_cube(True, speed, acceleration, async_mode)
+    grab_from_top_with_rotated_gripper('L', True, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
     success = camera_callback(2, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę R")
@@ -369,16 +378,8 @@ def move_to_camera(camera_callback, wall_deg_list, cam_roi, cube_edge, cube_ang,
     time.sleep(sleep_time)
 
      # Ścianka B
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWNR_JOINT, speed, acceleration, async_mode)
-    open_gripper()
-
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWNB_JOINT, speed, acceleration, async_mode)
-    close_gripper()
-
-    rtde_c.moveJ(POS_UPB_JOINT, speed, acceleration, async_mode)
+    leave_cube(True, speed, acceleration, async_mode, rotate_right=True)
+    grab_from_top_with_rotated_gripper('F', True, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
     success = camera_callback(3, wall_deg_list, cam_roi, cube_edge, cube_ang)
@@ -393,16 +394,8 @@ def move_to_camera(camera_callback, wall_deg_list, cam_roi, cube_edge, cube_ang,
     time.sleep(sleep_time)
 
     # Ścianka L
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWN_JOINT, speed, acceleration, async_mode)
-    open_gripper()
-
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWNR_JOINT, speed, acceleration, async_mode)
-    close_gripper()
-
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    leave_cube(True, speed, acceleration, async_mode)
+    grab_from_top_with_rotated_gripper('L', True, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
     success = camera_callback(4, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę L")
@@ -416,18 +409,9 @@ def move_to_camera(camera_callback, wall_deg_list, cam_roi, cube_edge, cube_ang,
     time.sleep(sleep_time)
 
     # Ścianka D
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWNR_JOINT, speed, acceleration, async_mode)
-    open_gripper()
-
-    rtde_c.moveJ(POS_UPR_JOINT, speed, acceleration, async_mode)
+    leave_cube(True, speed, acceleration, async_mode, rotate_right=True)
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_BACK_UP_BEHIND_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_BACK_DOWN_BEHIND_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_BACK_JOINT, speed, acceleration, async_mode)
-    close_gripper()
-
-    rtde_c.moveJ(POS_UP_BACK_JOINT, speed, acceleration, async_mode)
+    grab_from_back(True, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM2_JOINT, speed, acceleration, async_mode)
     success = camera_callback(5, wall_deg_list, cam_roi, cube_edge, cube_ang)
     print("Zeskanowano ściankę D")
@@ -440,22 +424,14 @@ def move_to_camera(camera_callback, wall_deg_list, cam_roi, cube_edge, cube_ang,
     print("")
     time.sleep(sleep_time)
 
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWN_JOINT, speed, acceleration, async_mode)
-    open_gripper()
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-
+    leave_cube(True, speed, acceleration, async_mode)
     return True
 
 
 def prepare_before_start_moves(camera_callback, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
     open_gripper()
 
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_DOWN_JOINT, speed, acceleration, async_mode)
-    close_gripper()
-
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    start_move(True, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_CAM_JOINT, speed, acceleration, async_mode)
 
     roi, edge, ang = camera_callback()
@@ -463,9 +439,10 @@ def prepare_before_start_moves(camera_callback, speed=VELOCITY, acceleration=ACC
     rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
     rtde_c.moveJ(POS_ABOVE_HOLE_JOINT, speed, acceleration, async_mode)
     rtde_c.moveL(POS_HOLE, speed, acceleration, async_mode)
-
-    rtde_c.moveJ(POS_DOWN_JOINT, speed, acceleration, async_mode)
     open_gripper()
+
+    rtde_c.moveL(POS_ABOVE_HOLE, speed/10, acceleration/5, async_mode)
+    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
 
     return roi, edge, ang
 

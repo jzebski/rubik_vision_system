@@ -2638,7 +2638,7 @@ def scan_wall_with_cam(pipeline, walls_scanned, wall_deg_list, cam_roi, cube_edg
         frame_detailed = cv2.resize(frame_cut, (frame_size, frame_size), interpolation=cv2.INTER_CUBIC)
 
         # -> zapis skanowanego obrazu do pliku (opcjonalny)
-        random_nr = random.randint(140000, 150000)
+        random_nr = random.randint(150000, 160000)
         temp_file_name = f"cam_images/wall_{walls_scanned}.jpg"
         temp_file_name_2 = f"cam_images/wall_{random_nr}.jpg"
         cv2.imwrite(temp_file_name, frame_detailed)
