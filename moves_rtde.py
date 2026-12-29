@@ -188,6 +188,17 @@ def leave_cube(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=F
             rtde_c.moveJ(POS_UPR_JOINT, speed, accel, async_mode)
 
 
+def leave_cube_in_the_hole(joint_mode=True, speed=VELOCITY, accel=ACCELERATION, async_mode=False):
+    if joint_mode:
+        rtde_c.moveJ(POS_UP_JOINT, speed, accel, async_mode)
+        rtde_c.moveJ(POS_ABOVE_HOLE_JOINT, speed, accel, async_mode)
+        rtde_c.moveL(POS_HOLE, speed, accel, async_mode)
+        open_gripper()
+
+        rtde_c.moveL(POS_ABOVE_HOLE, speed / 10, accel / 5, async_mode)
+        rtde_c.moveJ(POS_UP_JOINT, speed, accel, async_mode)
+
+
 def rotate_green_wall_to_front(mv_blue, joint_mode, speed=VELOCITY, acceleration=ACCELERATION, async_mode=False):
     if mv_blue in ['R', 'F', 'L']:
         start_move(joint_mode, speed, acceleration, async_mode)
@@ -436,13 +447,7 @@ def prepare_before_start_moves(camera_callback, speed=VELOCITY, acceleration=ACC
 
     roi, edge, ang = camera_callback()
 
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveJ(POS_ABOVE_HOLE_JOINT, speed, acceleration, async_mode)
-    rtde_c.moveL(POS_HOLE, speed, acceleration, async_mode)
-    open_gripper()
-
-    rtde_c.moveL(POS_ABOVE_HOLE, speed/10, acceleration/5, async_mode)
-    rtde_c.moveJ(POS_UP_JOINT, speed, acceleration, async_mode)
+    leave_cube_in_the_hole(True, speed, acceleration, async_mode)
 
     return roi, edge, ang
 

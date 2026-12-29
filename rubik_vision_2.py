@@ -1,5 +1,6 @@
 import random
 
+import matplotlib.pyplot as plt
 import cv2.datasets
 import numpy as np
 import cv2.ximgproc
@@ -162,7 +163,7 @@ def is_color_correct(hsv, light_background=False):
     v = hsv[0][2]
     if not light_background:
         return (
-                (s < 67 and v > 135) or
+                (s < 35 and v > 200) or
                 ((h < 1 or h > 165) and s > 100 and v > 100) or
                 (1 <= h < 21 and s > 80 and v > 100) or
                 (21 <= h < 40 and s > 65 and v > 100) or
@@ -696,7 +697,7 @@ def draw_mids(mids, img):
     for mid in mids:
         for m in range(5):
             for n in range(5):
-                img[mid[1] - 2 + m, mid[0] + n] = [127, 127, 127]
+                img[mid[1] - 2 + m, mid[0] + n] = [0, 0, 0]
 
 
 def decide_next_dir(prev_dir, edge, angle, edge_len):
@@ -861,7 +862,7 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
     mid_points = mid_array[mid_points_idx]
     if print_logs:
         print("\n\n --------- REKONSTRUKCJA ŚCIANKI KOSTKI ----------")
-        print("Środki kafelków (przed rekonstrukcją): ", mid_points)
+        print("Środki kafelków (przed rekonstrukcja): ", mid_points)
 
     dist_arr = []
     it = 0
@@ -951,7 +952,7 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
     if len(zero_dist) == 0:
         too_small = True
     elif len(zero_dist) > 0:
-        if len(zero_dist[0]) <= 4:
+        if len(zero_dist[0]) <= 5:
             too_small = True
 
     if too_small:
@@ -980,7 +981,6 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
         contour_edge_dirs_act_idx = np.argwhere(contour_edge_inclinations < (incl_med + incl_std * max_std)).flatten()
         contour_edge_dirs_act = np.array(contour_edge_dirs)[contour_edge_dirs_act_idx]
         dir_vect = (np.mean(contour_edge_dirs_act, axis=0)).astype(int)
-
     else:
         dir_vect = mid_points[zero_dist[0][0]] - mid_points[zero_dist[0][1]]
 
@@ -1007,6 +1007,9 @@ def recover_lost_squares_fs(mid_points, contours, img, im_HSV, img_rgb, edge_len
         print("\nMinimalna odległość nowego środka od pozostałych: ", find_radius)
 
     min_ij = 0
+
+    if 4 in dist_arr_classified:
+        return mid_points, dir_vect
 
     # for mid in mid_points:
     #     for m in range(5):
@@ -2240,7 +2243,14 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
                                                 edge_len, print_logs=print_logs)
 
     mids_2 = [[mid[0], mid[1]] for mid in mids_2]
-    mids_detected = mids_1 + mids_2
+
+    mids_detected_prev = mids_1 + mids_2
+    mids_detected = mids_1.copy()
+
+    for mid2 in mids_2:
+        to_remove = any(0 < np.linalg.norm(np.array(mid2) - np.array(mid1)) < rem_max_dist for mid1 in mids_detected_prev)
+        if not to_remove:
+            mids_detected.append(mid2)
 
     if print_time_data or print_logs:
         te_nonsq = time.time()
@@ -2266,7 +2276,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
             draw_mids(mids_detected, segmented_img_with_conts_mids)
             for c in lost_contours:
                 draw_contour(segmented_img_with_conts_mids, c, color=(255, 255, 255), thickness=2)
-                cv2.imshow("Srodki przed rekonstrukcją", segmented_img_with_conts_mids)
+                cv2.imshow("Srodki przed rekonstrukcja", segmented_img_with_conts_mids)
                 cv2.waitKey(1)
 
             img_with_all_contours = img.copy()
@@ -2313,15 +2323,6 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
         print("\nŚrodki segmentów: ", mids_segments)
         if draw_imgs:
             draw_mids(mids_segments, segmented_img)
-            # target_id = 49
-            # print("s1: ", segmented_img[149, 211])
-            # print("s2: ", segmented_img[211, 211])
-            # print("s_1: ", segments[149, 211])
-            # print("s_2: ", segments[211, 211])
-            # mask = (segments == target_id)
-            #
-            # # Zaznaczenie segmentu jaskrawym kolorem (wartości w label2rgb są z zakresu 0.0 - 1.0)
-            # segmented_img[mask] = [255, 255, 255]
             cv2.imshow("Segmenty + srodki: ", segmented_img)
             cv2.waitKey(1)
 
@@ -2397,9 +2398,6 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
     else:
         raise Exception("Nie znaleziono konturu żadnego kafelka")
 
-    if len(all_mids) != 9:
-        raise Exception("Niepoprawna liczba środków ciężkości kafelków ścianki kostki (powinno być 9)")
-
     if print_time_data or print_logs:
         te_rec = time.time()
         ts_bbox = time.time()
@@ -2412,6 +2410,9 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
         print("\nKąt obrotu kostki: ", cube_ang)
 
     all_mids = update_mid_points_locations_through_bounding_box(all_mids, cube_ang, size=bbox_size)
+
+    if len(all_mids) != 9:
+        raise Exception("Niepoprawna liczba środków ciężkości kafelków ścianki kostki (powinno być 9)")
 
     if print_logs and draw_imgs:
         img_final = img_bfilt.copy()
@@ -2466,7 +2467,7 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
     if print_logs:
         print("\nLista kolorów (przed obróceniem ścianki - widok bezpośrednio z kamery):")
         print(tile_colors)
-    print("Przed obrotem: ", tile_colors)
+
     tile_colors = rotate_wall(tile_colors, wall_deg)
 
     if print_logs:
@@ -2490,10 +2491,10 @@ def detect_wall_fs(img_or_path, wall_deg=0, roi=None, print_logs=False, return_h
         print("Etap 10. (przypisanie koloru kafelkom): ", te_col - ts_col, " s")
         print("")
 
-    if isinstance(img_or_path, str):
-        print("------------------")
-        print(img_or_path)
-        print("------------------")
+    # if isinstance(img_or_path, str):
+    #     print("------------------")
+    #     print(img_or_path)
+    #     print("------------------")
     if print_logs and draw_imgs:
         cv2.waitKey(0)
 
@@ -2605,7 +2606,7 @@ def scan_wall_with_cam(pipeline, walls_scanned, wall_deg_list, cam_roi, cube_edg
 
     start_time = time.time()
     act_time = time.time()
-    max_try_time = 30
+    max_try_time = 20
 
     required_matches = 4
     consecutive_matches = 0
@@ -2744,9 +2745,9 @@ roi_dict = {0: [0.1, 0.8, 0.14, 0.9],
 
 
 # # ------------------------------- TEST DLA WSZYSTKICH OBRAZÓW ---------------------------------
-# j_min = 276
+# j_min = 479
 #
-# for i in range(418):
+# for i in range(490):
 #     if i >= j_min:
 #         if i in roi_dict.keys():
 #             roi = roi_dict[i]
